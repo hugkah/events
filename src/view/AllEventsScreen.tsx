@@ -1,5 +1,8 @@
-import React, { useContext } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useCallback, useContext, useState } from 'react';
 import {
+  ActivityIndicator,
+  RefreshControl,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -10,35 +13,95 @@ import {
 import { BootstrapColors } from '../constant/couleur';
 import Head from './../component/HeadTab';
 
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Evenement2 from '../component/Evernement2';
-import { eventsData } from '../constant/constant';
 import { darkTheme, lightTheme } from '../constant/theme';
 import { ThemeContext } from '../context/ThemeContext';
+import eventService, { API_BASE_URL } from '../services/eventService';
+import { useTranslation } from 'react-i18next';
 
-type RootStackParamList = {
-  details: { eventId: string };
-  DetailsEvent: { eventId: string };
-};
-
-interface AllEventsScreenProps {
-  navigation: NativeStackNavigationProp<RootStackParamList>;
-}
-
-const AllEventsScreen = ({ navigation }: AllEventsScreenProps) => {
+const AllEventsScreen = ({ navigation }: { navigation: any }) => {
+  const { t } = useTranslation();
   const { theme } = useContext(ThemeContext);
   const currentTheme = theme === 'light' ? lightTheme : darkTheme;
 
-  const formatDate = (date: any): string => {
-    return date;
+  const [events, setEvents] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchEvents = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const fetchedEvents = await eventService.getEvents();
+      setEvents(fetchedEvents);
+    } catch (e: any) {
+      setError(e.message || 'An unexpected error occurred');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchEvents();
+    }, [fetchEvents])
+  );
+
+  const handleEventPress = (eventId: string | number) => {
+    navigation.navigate('DetailsEvent', { eventId });
   };
 
-  const handleEventPress = (eventId: string) => {
-    try {
-      navigation.navigate('DetailsEvent', { eventId });
-    } catch (error) {
-      navigation.navigate('details', { eventId });
+  const renderContent = () => {
+    if (loading && events.length === 0) {
+      return <ActivityIndicator size="large" color={BootstrapColors.primary} style={styles.centered} />;
     }
+
+    if (error) {
+      return (
+        <View style={styles.centered}>
+          <Text style={{ color: BootstrapColors.danger }}>{error}</Text>
+          <TouchableOpacity onPress={fetchEvents}><Text style={{ color: BootstrapColors.primary, marginTop: 10 }}>Réessayer</Text></TouchableOpacity>
+        </View>
+      );
+    }
+
+    if (events.length === 0) {
+      return (
+        <View style={styles.emptyState}>
+          <Text style={[styles.emptyStateTitle, { color: currentTheme.textColor }]}>{t('home.noEventsAvailable')}</Text>
+          <Text style={[styles.emptyStateText, { color: currentTheme.textColor }]}>
+            {t('home.noEventsCreated')}
+          </Text>
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.eventsList}>
+        {events.map((event) => {
+          const imageUrl = event.image_url ? `${API_BASE_URL}${event.image_url}` : undefined;
+          return (
+            <View key={event.id} style={styles.eventCardWrapper}>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => handleEventPress(event.id)}
+                style={styles.eventTouchable}
+              >
+                <Evenement2
+                  id={event.id}
+                  imageSource={imageUrl ? { uri: imageUrl } : undefined}
+                  title={event.title}
+                  location={event.location}
+                  event_date={event.start_date}
+                  navigation={navigation}
+                  liked={event.liked || false}
+                />
+              </TouchableOpacity>
+            </View>
+          );
+        })}
+      </View>
+    );
   };
 
   return (
@@ -50,46 +113,20 @@ const AllEventsScreen = ({ navigation }: AllEventsScreenProps) => {
           style={styles.scrollView} 
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
+          refreshControl={
+            <RefreshControl refreshing={loading} onRefresh={fetchEvents} />
+          }
         >
           <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: currentTheme.textColor }]}>Tous les Événements</Text>
+            <Text style={[styles.sectionTitle, { color: currentTheme.textColor }]}>{t('home.allEventsSectionTitle')}</Text>
             <View style={styles.eventsCountBadge}>
               <Text style={styles.eventsCount}>
-                {eventsData.length}
+                {events.length}
               </Text>
             </View>
           </View>
 
-          {eventsData.length === 0 ? (
-            <View style={styles.emptyState}>
-              <Text style={[styles.emptyStateTitle, { color: currentTheme.textColor }]}>Aucun événement disponible</Text>
-              <Text style={[styles.emptyStateText, { color: currentTheme.textColor }]}>
-                Aucun événement n\'a été créé pour le moment.
-              </Text>
-            </View>
-          ) : (
-            <View style={styles.eventsList}>
-              {eventsData.map((event) => (
-                <View key={event.id} style={styles.eventCardWrapper}>
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    onPress={() => handleEventPress(event.id)}
-                    style={styles.eventTouchable}
-                  >
-                    <Evenement2
-                      id={event.id}
-                      image={event.image}
-                      nom={event.nom}
-                      adresse={event.adresse}
-                      date={formatDate(event.date)}
-                      navigation={navigation}
-                      liked={event.liked || false}
-                    />
-                  </TouchableOpacity>
-                </View>
-              ))}
-            </View>
-          )}
+          {renderContent()}
         </ScrollView>
       </View>
     </SafeAreaView>
@@ -99,6 +136,7 @@ const AllEventsScreen = ({ navigation }: AllEventsScreenProps) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    paddingBottom: 70, 
   },
   contentContainer: {
     flex: 1,
@@ -165,6 +203,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 20,
+  },
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
 
