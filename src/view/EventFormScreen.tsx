@@ -24,7 +24,6 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { BootstrapColors, categories } from '../constant/couleur';
 import { darkTheme, lightTheme } from '../constant/theme';
 import { ThemeContext } from '../context/ThemeContext';
-import eventService from '../services/eventService';
 import authService from '../services/authService';
 import userService from '../services/userService';
 import { TicketModelType, getTicketModel } from './ticketModels';
