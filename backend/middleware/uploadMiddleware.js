@@ -21,13 +21,15 @@ const storage = multer.diskStorage({
     if (req.originalUrl.includes('/api/events')) {
       uploadPath = eventImagesDir;
     }
+    console.log(`Multer: Saving file to destination: ${uploadPath}`);
     cb(null, uploadPath);
   },
   filename: (req, file, cb) => {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
     const extension = path.extname(file.originalname);
-    // Using a more descriptive name, but keeping it simple
-    cb(null, 'image-' + uniqueSuffix + extension);
+    const generatedFilename = 'image-' + uniqueSuffix + extension;
+    console.log(`Multer: Generated filename: ${generatedFilename}`);
+    cb(null, generatedFilename);
   }
 });
 
@@ -38,8 +40,10 @@ const fileFilter = (req, file, cb) => {
   const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
 
   if (mimetype && extname) {
+    console.log(`Multer: File filter passed for ${file.originalname}`);
     return cb(null, true);
   }
+  console.log(`Multer: File filter failed for ${file.originalname}. Mimetype: ${file.mimetype}, Extname: ${path.extname(file.originalname)}`);
   cb(new Error('Error: Only image files (jpeg, jpg, png, gif, webp) are allowed!'));
 };
 

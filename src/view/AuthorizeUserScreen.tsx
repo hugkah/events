@@ -107,7 +107,7 @@ const AuthorizeUserScreen = ({ route, navigation }: any) => {
         setUsers(fetchedUsers);
         setFilteredUsers(fetchedUsers);
       } catch (error) {
-        console.error("Error fetching data: ", error);
+    
         Alert.alert('Erreur', 'Impossible de charger les utilisateurs.');
       } finally {
         setIsLoading(false);
@@ -142,11 +142,11 @@ const AuthorizeUserScreen = ({ route, navigation }: any) => {
             try {
               const eventRef = db.collection('events').doc(eventId);
               await eventRef.update({
-                authorizedUsers: firestore.FieldValue.arrayUnion(userId)
+                authorizedUsers: (firestore as any).FieldValue.arrayUnion(userId)
               });
               Alert.alert('Succès', 'Utilisateur autorisé avec succès.');
             } catch (error) {
-              console.error("Error authorizing user: ", error);
+          
               Alert.alert('Erreur', 'Impossible d\'autoriser cet utilisateur.');
             }
           }

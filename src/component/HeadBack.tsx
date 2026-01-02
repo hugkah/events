@@ -1,8 +1,8 @@
 import { Icon } from '@rneui/base';
 import React, { useContext } from 'react';
 import { StatusBar, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BootstrapColors } from '../constant/couleur';
-
 
 import { useNavigation } from '@react-navigation/native';
 import { darkTheme, lightTheme } from '../constant/theme';
@@ -11,14 +11,15 @@ import { ThemeContext } from '../context/ThemeContext';
 const HeadBack=(props: { title: string | number | bigint | boolean | React.ReactElement<unknown, string | React.JSXElementConstructor<any>> | Iterable<React.ReactNode> | React.ReactPortal | Promise<string | number | bigint | boolean | React.ReactPortal | React.ReactElement<unknown, string | React.JSXElementConstructor<any>> | Iterable<React.ReactNode> | null | undefined> | null | undefined; })=>{
     const { theme } = useContext(ThemeContext);
     const currentTheme = theme === 'light' ? lightTheme : darkTheme;
+    const insets = useSafeAreaInsets();
 
     const [open, setOpen] = React.useState(false);
     const Navigation = useNavigation();
    return(
     <>
-    <View style={[styles.contenair, { backgroundColor: currentTheme.headerColor }]} >
+    <View style={[styles.contenair, { backgroundColor: currentTheme.headerColor, paddingTop: insets.top }]} >
      
-        <StatusBar backgroundColor={currentTheme.headerColor} />
+        <StatusBar backgroundColor={currentTheme.headerColor} barStyle={theme === 'light' ? 'dark-content' : 'light-content'} />
        
         <View style={{flexDirection:'row',marginLeft:10}}>
           <Icon
@@ -47,7 +48,7 @@ const styles= StyleSheet.create({
         borderBottomRightRadius:50,
         justifyContent:'center',
         paddingHorizontal:15,
-       paddingTop:10
+       // Removed paddingTop:10
     },
     titre:{
         fontSize:18,

@@ -1,9 +1,9 @@
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useContext, useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  ActivityIndicator,
+  Alert,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,11 +13,12 @@ import {
 import { BootstrapColors } from '../constant/couleur';
 import Head from './../component/HeadTab';
 
+import { useTranslation } from 'react-i18next';
+import CircularLoadingScreen from '../component/CircularLoadingScreen';
 import Evenement2 from '../component/Evernement2';
 import { darkTheme, lightTheme } from '../constant/theme';
 import { ThemeContext } from '../context/ThemeContext';
 import eventService, { API_BASE_URL } from '../services/eventService';
-import { useTranslation } from 'react-i18next';
 
 const AllEventsScreen = ({ navigation }: { navigation: any }) => {
   const { t } = useTranslation();
@@ -47,20 +48,40 @@ const AllEventsScreen = ({ navigation }: { navigation: any }) => {
     }, [fetchEvents])
   );
 
+  const handleLikeToggle = async (eventId: string | number, currentLikedStatus: boolean) => {
+    setEvents(prevEvents =>
+      prevEvents.map(event =>
+        event.id === eventId ? { ...event, liked: !currentLikedStatus } : event
+      )
+    );
+
+    try {
+      if (currentLikedStatus) {
+        await eventService.removeFavorite(eventId);
+      } else {
+        await eventService.addFavorite(eventId);
+      }
+    } catch (error) {
+      setEvents(prevEvents =>
+        prevEvents.map(event =>
+          event.id === eventId ? { ...event, liked: currentLikedStatus } : event
+        )
+      );
+      Alert.alert(t('common.error'), t('evenement.alerts.updateLikeErrorMessage'));
+    }
+  };
+
+
   const handleEventPress = (eventId: string | number) => {
     navigation.navigate('DetailsEvent', { eventId });
   };
 
-  const renderContent = () => {
-    if (loading && events.length === 0) {
-      return <ActivityIndicator size="large" color={BootstrapColors.primary} style={styles.centered} />;
-    }
-
+  const renderEventsListContent = () => {
     if (error) {
       return (
         <View style={styles.centered}>
-          <Text style={{ color: BootstrapColors.danger }}>{error}</Text>
-          <TouchableOpacity onPress={fetchEvents}><Text style={{ color: BootstrapColors.primary, marginTop: 10 }}>Réessayer</Text></TouchableOpacity>
+          <Text style={{ color: BootstrapColors.danger }}>{t('common.errorPrefix')}{error}</Text>
+          <TouchableOpacity onPress={fetchEvents}><Text style={{ color: BootstrapColors.primary, marginTop: 10 }}>{t('common.retry')}</Text></TouchableOpacity>
         </View>
       );
     }
@@ -95,6 +116,14 @@ const AllEventsScreen = ({ navigation }: { navigation: any }) => {
                   event_date={event.start_date}
                   navigation={navigation}
                   liked={event.liked || false}
+                  onLikeToggle={handleLikeToggle}
+                  isLive={
+                    event.start_date && event.end_date
+                      ? new Date(event.start_date) <= new Date() && new Date(event.end_date) >= new Date()
+                      : event.start_date && !event.end_date
+                          ? new Date(event.start_date) <= new Date()
+                          : false
+                  }
                 />
               </TouchableOpacity>
             </View>
@@ -105,29 +134,33 @@ const AllEventsScreen = ({ navigation }: { navigation: any }) => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: currentTheme.backgroundColor }]}>
-      <Head open={() => {}} />
+    <SafeAreaView style={[styles.container, { backgroundColor: currentTheme.backgroundColor }]} edges={['right', 'bottom', 'left']}>
+      <Head showSearch={false}  open={() => {}} />
       
       <View style={styles.contentContainer}>
-        <ScrollView 
-          style={styles.scrollView} 
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
-          refreshControl={
-            <RefreshControl refreshing={loading} onRefresh={fetchEvents} />
-          }
-        >
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: currentTheme.textColor }]}>{t('home.allEventsSectionTitle')}</Text>
-            <View style={styles.eventsCountBadge}>
-              <Text style={styles.eventsCount}>
-                {events.length}
-              </Text>
+        {loading && events.length === 0 ? (
+          <CircularLoadingScreen />
+        ) : (
+          <ScrollView 
+            style={styles.scrollView} 
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.scrollContent}
+            refreshControl={
+              <RefreshControl refreshing={loading} onRefresh={fetchEvents} />
+            }
+          >
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: currentTheme.textColor }]}>{t('home.allEventsSectionTitle')}</Text>
+              <View style={styles.eventsCountBadge}>
+                <Text style={styles.eventsCount}>
+                  {events.length}
+                </Text>
+              </View>
             </View>
-          </View>
 
-          {renderContent()}
-        </ScrollView>
+            {renderEventsListContent()}
+          </ScrollView>
+        )}
       </View>
     </SafeAreaView>
   );

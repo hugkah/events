@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `photo_url` TEXT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `language_preference` VARCHAR(10) NOT NULL DEFAULT 'en',
   PRIMARY KEY (`id`),
   UNIQUE INDEX `email_UNIQUE` (`email` ASC)
 ) 
@@ -37,6 +38,8 @@ CREATE TABLE IF NOT EXISTS `events` (
   `category` VARCHAR(100) NOT NULL,
   `currency` VARCHAR(10) NULL DEFAULT 'XOF',
   `organizer_id` INT NOT NULL,
+  `reminder_sent_30min` BOOLEAN NOT NULL DEFAULT FALSE, -- Nouvelle colonne pour les rappels de notification
+  `live_notification_sent` BOOLEAN NOT NULL DEFAULT FALSE, -- Nouvelle colonne pour la notification "en direct"
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   INDEX `fk_events_users_organizer_idx` (`organizer_id` ASC),
@@ -69,6 +72,21 @@ CREATE TABLE IF NOT EXISTS `ticket_categories` (
 )
 ENGINE = InnoDB;
 
+-- -----------------------------------------------------
+-- Table `user_notifications`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `user_notifications` (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    body TEXT NOT NULL,
+    data JSON, -- Pour stocker des données structurées (ex: { screen: 'DetailsEvent', eventId: 1 })
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)
+ENGINE = InnoDB;
+
 
 -- -----------------------------------------------------
 -- Table `tickets` (Compatible MariaDB)
@@ -78,6 +96,9 @@ CREATE TABLE IF NOT EXISTS `tickets` (
   `qr_code` VARCHAR(255) NOT NULL,
   `purchase_date` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `is_validated` BOOLEAN NOT NULL DEFAULT FALSE,
+  `entry_scan_time` TIMESTAMP NULL, -- New column
+  `exit_scan_time` TIMESTAMP NULL,  -- New column
+  `current_status` VARCHAR(50) NULL DEFAULT 'pending', -- New column
   `event_id` INT NOT NULL,
   `owner_id` INT NOT NULL,
   `category_id` INT NOT NULL,
@@ -140,11 +161,41 @@ CREATE TABLE IF NOT EXISTS `user_favorites` (
     FOREIGN KEY (`user_id`)
     REFERENCES `users` (`id`)
     ON DELETE CASCADE
-    ON UPDATE CASCADE,
-  CONSTRAINT `fk_user_favorites_events`
-    FOREIGN KEY (`event_id`)
-    REFERENCES `events` (`id`)
-    ON DELETE CASCADE
     ON UPDATE CASCADE
 ) 
 ENGINE = InnoDB;
+  
+  -- -----------------------------------------------------
+  -- Table `user_push_tokens`
+  -- -----------------------------------------------------
+  CREATE TABLE IF NOT EXISTS `user_push_tokens` (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      token VARCHAR(255) NOT NULL UNIQUE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  )
+  ENGINE = InnoDB;
+  
+-- -----------------------------------------------------
+-- Table `password_reset_tokens`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `password_reset_tokens` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `user_id` INT NOT NULL,
+  `email` VARCHAR(255) NOT NULL,
+  `token` VARCHAR(255) NOT NULL,
+  `code` VARCHAR(10) NOT NULL,
+  `expires_at` TIMESTAMP NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  INDEX `fk_password_reset_tokens_users_idx` (`user_id` ASC),
+  UNIQUE INDEX `token_UNIQUE` (`token` ASC),
+  CONSTRAINT `fk_password_reset_tokens_users`
+    FOREIGN KEY (`user_id`)
+    REFERENCES `users` (`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+)
+ENGINE = InnoDB;
+      

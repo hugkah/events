@@ -1,98 +1,91 @@
 import { Avatar, Icon } from '@rneui/base';
-import { format } from 'date-fns';
-import React, { useContext, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Dimensions, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
+import { useContext, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Alert, Dimensions, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import CircularLoadingScreen from '../component/CircularLoadingScreen';
 import HeadTab from '../component/HeadBack';
 import { BootstrapColors } from '../constant/couleur';
 import { darkTheme, lightTheme } from '../constant/theme';
 import { ThemeContext } from '../context/ThemeContext';
+import eventService, { API_BASE_URL } from '../services/eventService';
+import ticketService from '../services/ticketService';
 import { stylesApp } from '../style/style';
-import { eventsData } from '../constant/constant'; // Import eventsData
 
 const { width, height } = Dimensions.get('window');
 
 type TicketCategory = {
-  id: string;
+  id: string | number;
   name: string;
   price: number;
-  description: string;
-  availableQuantity: number;
-  soldQuantity: number;
-  features: string[];
+  quantity: number;
+  description?: string;
+  features?: string[];
+  model_id?: string; // Add model_id here
 };
 
-// Simplified EventData type to match mock data
-type EventData = {
-  id: string;
-  nom: string; // Corresponds to title in Firestore
-  image: string; // Corresponds to imageUrl in Firestore
-  date: string;
-  adresse: string; // Corresponds to location in Firestore
-  categorie?: string; // Corresponds to category in Firestore
+export type EventData = {
+  id: string | number;
+  title: string;
+  image_url: string;
+  start_date: string;
+  end_date?: string;
+  location: string;
+  latitude?: number; // Added for proximity filtering
+  longitude?: number; // Added for proximity filtering
+  category?: string;
+  currency?: string;
   description?: string;
-  liked?: boolean; // From mock data
-  // Add a default ticket category for mock data
-  ticketCategories?: TicketCategory[];
+  ticket_categories?: TicketCategory[];
 };
 
 const DetailsEventScreen = ({ route, navigation }: any) => {
   const { eventId } = route.params;
   const [event, setEvent] = useState<EventData | null>(null);
+  const [loading, setLoading] = useState(true);
   const [selectedTickets, setSelectedTickets] = useState<{[key: string]: number}>({});
   const [showTicketSelector, setShowTicketSelector] = useState(false);
   
   const { theme } = useContext(ThemeContext);
   const currentTheme = theme === 'light' ? lightTheme : darkTheme;
+  const { t, i18n } = useTranslation();
+
+  const SERVER_ROOT_URL = API_BASE_URL.replace('/api', '');
+
+  const fetchEvent = async () => {
+    setLoading(true);
+    try {
+      const fetchedEvent = await eventService.getEventById(eventId);
+      setEvent(fetchedEvent);
+        } catch (error) {
+          Alert.alert(t('common.error'), t('detailsEvent.alerts.loadError'));
+        } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    // Find the event from mock data
-    const foundEvent = eventsData.find(e => e.id === eventId);
-
-    if (foundEvent) {
-      // Map mock data to EventData structure, adding a default ticket category
-      setEvent({
-        id: foundEvent.id,
-        nom: foundEvent.nom,
-        image: foundEvent.image,
-        date: foundEvent.date,
-        adresse: foundEvent.adresse,
-        categorie: foundEvent.categorie,
-        description: "Ceci est une description d'événement simulée pour " + foundEvent.nom + ".",
-        liked: foundEvent.liked,
-        ticketCategories: [
-          {
-            id: 'standard',
-            name: 'Standard',
-            price: 25,
-            description: 'Accès général à l\'événement',
-            availableQuantity: 100,
-            soldQuantity: 0,
-            features: ['Accès à toutes les zones publiques']
-          },
-          {
-            id: 'vip',
-            name: 'VIP',
-            price: 75,
-            description: 'Accès VIP avec avantages exclusifs',
-            availableQuantity: 20,
-            soldQuantity: 0,
-            features: ['Accès prioritaire', 'Zone VIP', 'Boissons gratuites']
-          }
-        ]
-      });
-    } else {
-      Alert.alert('Erreur', 'Événement non trouvé dans les données simulées.');
-    }
+    fetchEvent();
   }, [eventId]);
 
-  const updateTicketQuantity = (categoryId: string, quantity: number) => {
-    if (!event?.ticketCategories) return;
+  const getCurrencySymbol = (currencyCode: string | undefined) => {
+    if (!currencyCode) return t('common.defaultCurrencySymbol'); // Default to Euro
+    const symbols: { [key: string]: string } = {
+      XOF: 'FCFA',
+      EUR: '€',
+      USD: '$',
+      CAD: 'C$',
+    };
+    return symbols[currencyCode] || currencyCode;
+  };
 
-    const category = event.ticketCategories.find((cat: TicketCategory) => cat.id === categoryId);
+  const updateTicketQuantity = (categoryId: string | number, quantity: number) => {
+    if (!event?.ticket_categories) return;
+
+    const category = event.ticket_categories.find((cat: TicketCategory) => cat.id === categoryId);
     if (!category) return;
 
-    const availableTickets = category.availableQuantity - category.soldQuantity;
+    const availableTickets = category.quantity;
     const newQuantity = Math.max(0, Math.min(quantity, availableTickets));
     
     const newSelectedTickets = {
@@ -108,10 +101,10 @@ const DetailsEventScreen = ({ route, navigation }: any) => {
   };
 
   const getTotalPrice = () => {
-    if (!event?.ticketCategories) return 0;
+    if (!event?.ticket_categories) return 0;
     
     return Object.entries(selectedTickets).reduce((total, [categoryId, quantity]) => {
-      const category = event.ticketCategories?.find((cat: TicketCategory) => cat.id === categoryId);
+      const category = event.ticket_categories?.find((cat: TicketCategory) => cat.id.toString() === categoryId);
       return total + (category?.price || 0) * quantity;
     }, 0);
   };
@@ -122,58 +115,109 @@ const DetailsEventScreen = ({ route, navigation }: any) => {
 
   const handlePurchase = async () => {
     if (getTotalTickets() === 0) {
-      Alert.alert('Erreur', 'Veuillez sélectionner au moins un ticket');
+      Alert.alert(t('common.error'), t('detailsEvent.alerts.selectAtLeastOneTicket'));
       return;
     }
 
     if (!event) {
-      Alert.alert('Erreur', 'Événement non disponible');
+      Alert.alert(t('common.error'), t('detailsEvent.alerts.eventNotAvailable'));
       return;
     }
 
-    // Simulate a successful purchase
-    Alert.alert(
-      'Achat simulé réussi',
-      `Vous avez "acheté" ${getTotalTickets()} ticket(s) pour un total de ${getTotalPrice()} € pour l\'événement "${event.nom}".`,
-      [
-        { text: 'OK', onPress: () => navigation.navigate('MyTickets' as never) }
-      ]
-    );
+    setLoading(true); // Start loading when purchase begins
+
+    try {
+      const purchasePromises = Object.entries(selectedTickets).map(async ([categoryId, quantity]) => {
+        const category = event.ticket_categories?.find((cat: TicketCategory) => cat.id.toString() === categoryId);
+        if (!category) {
+          console.warn(`Category with ID ${categoryId} not found.`);
+          return;
+        }
+
+        // Create 'quantity' number of tickets for this category
+        for (let i = 0; i < quantity; i++) {
+          await ticketService.createTicket({
+            event_id: event.id as number, 
+            ticket_type: category.name, 
+          });
+        }
+      });
+
+      await Promise.all(purchasePromises);
+
+      // Re-fetch event details to update available ticket quantities
+      await fetchEvent();
+
+      Alert.alert(
+        t('detailsEvent.alerts.purchaseSuccessTitle'),
+        t('detailsEvent.alerts.purchaseSuccessMessage', { totalTickets: getTotalTickets(), totalPrice: getTotalPrice(), currencySymbol: getCurrencySymbol(event.currency), eventTitle: event.title }),
+        [
+          { text: t('common.ok'), onPress: () => navigation.navigate('MyTickets' as never) }
+        ]
+      );
+    } catch (error: any) {
+  
+      Alert.alert(t('detailsEvent.alerts.purchaseErrorTitle'), error.message || t('detailsEvent.alerts.purchaseErrorMessage'));
+    } finally {
+      setLoading(false); // Stop loading after purchase attempt
+    }
   };
+
+  const handleOpenMap = () => {
+    if (event?.location) {
+      const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`;
+      Linking.openURL(url).catch(err => {});
+    } else {
+      Alert.alert(t('common.information'), t('detailsEvent.alerts.locationNotSpecified'));
+    }
+  };
+
+  if (loading) {
+    return <CircularLoadingScreen />;
+  }
 
   if (!event) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: currentTheme.backgroundColor }}>
-        <Text style={{ color: currentTheme.textColor }}>Chargement de l\'événement...</Text>
+        <Text style={{ color: currentTheme.textColor }}>{t('detailsEvent.loadErrorScreen')}</Text>
       </View>
     );
   }
 
-  // Gestion sécurisée de la date
-  let formattedDate = 'Date non disponible';
-  let formattedTime = 'Heure non disponible';
-  
-  // For mock data, date is a string like '15 NOV'
-  formattedDate = event.date;
-  formattedTime = 'Heure non spécifiée'; // Mock time
+const formatDate = (dateString: string) => {
+    if (!dateString) return { date: t('detailsEvent.dateNotAvailable'), time: t('detailsEvent.timeNotAvailable') };
+    
+    const parsedDate = dateString ? new Date(dateString) : null;
+    
+    if (!parsedDate || isNaN(parsedDate.getTime())) {
+      return { date: t('evenement.dateNotAvailable'), time: t('evenement.timeNotAvailable') };
+    }
 
-  const ticketCategories: TicketCategory[] = event.ticketCategories && event.ticketCategories.length > 0
-    ? event.ticketCategories
-    : [
-      {
-        id: 'default',
-        name: 'General',
-        price: 0, // Default price for mock
-        description: 'Accès général à l\'événement',
-        availableQuantity: 100,
-        soldQuantity: 0,
-        features: ['Accès à l\'événement']
-      }
-    ];
+    return {
+      date: new Intl.DateTimeFormat(i18n.language, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(parsedDate),
+      time: new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit' }).format(parsedDate),
+    };
+  };
+  
+  const { date: formattedStartDate, time: formattedStartTime } = formatDate(event.start_date);
+  const { date: formattedEndDate, time: formattedEndTime } = event.end_date ? formatDate(event.end_date) : { date: null, time: null };
+
+  const isPast = event && (
+    (event.end_date && new Date(event.end_date) < new Date()) ||
+    (!event.end_date && new Date(event.start_date) < new Date())
+  );
+
+
+
+  const imageSource = event.image_url 
+    ? { uri: `${SERVER_ROOT_URL}${event.image_url}` } 
+    : require('../../assets/images/splash-icon.png');
+  
+  const currencySymbol = getCurrencySymbol(event.currency);
 
   return (
     <View style={[styles.container, { backgroundColor: currentTheme.backgroundColor }]}>
-      <HeadTab title={event.nom} />
+      <HeadTab title={event.title} />
      
       <View style={styles.scrollContainer}>
         <ScrollView 
@@ -185,9 +229,9 @@ const DetailsEventScreen = ({ route, navigation }: any) => {
         >
           <View style={styles.imageContainer}>
             <Image 
-              source={event.image || require('../../assets/images/splash-icon.png')} 
+              source={imageSource} 
               style={styles.image}
-              resizeMode="cover"
+              contentFit="cover"
             />
             <View style={[styles.inviter, { backgroundColor: currentTheme.backgroundColor }]}>
               <View style={styles.inviterContent}>
@@ -200,19 +244,19 @@ const DetailsEventScreen = ({ route, navigation }: any) => {
                   <Avatar
                     size={40}
                     rounded
-                    source={{ uri: "https://randomuser.me/api/portraits/men/36.jpg" }}
+                    source={{ uri: "https://randomuser.me/api/portraits/women/36.jpg" }}
                     containerStyle={styles.avatarOverlap}
                   />
                   <Avatar
                     size={40}
                     rounded
-                    source={{ uri: "https://randomuser.me/api/portraits/men/36.jpg" }}
+                    source={{ uri: "https://randomuser.me/api/portraits/men/37.jpg" }}
                     containerStyle={styles.avatarOverlap}
                   />
-                  <Text style={[styles.inviterText, { color: currentTheme.textColor }]}>+ 20 inscrits</Text>
+                  <Text style={[styles.inviterText, { color: currentTheme.textColor }]}>{t('detailsEvent.inviterCount', { count: 20 })}</Text>
                 </View>
                 <TouchableOpacity style={styles.inviteButton}>
-                  <Text style={stylesApp.buttonText}>INVITER</Text>
+                  <Text style={stylesApp.buttonText}>{t('common.invite')}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -220,7 +264,7 @@ const DetailsEventScreen = ({ route, navigation }: any) => {
           
           <View style={styles.contentContainer}>
             <Text style={[styles.eventTitle, { color: currentTheme.textColor }]}>
-              {event.nom}
+              {event.title}
             </Text>
             
             <View style={styles.info}>
@@ -234,15 +278,17 @@ const DetailsEventScreen = ({ route, navigation }: any) => {
               </View>
               <View style={styles.infoTextContainer}>
                 <Text style={[styles.infoTitle, { color: currentTheme.textColor }]}>
-                  {formattedDate}
+                  {formattedStartDate}
                 </Text>
                 <Text style={[styles.infoSubtitle, { color: currentTheme.textColor }]}>
-                  {formattedTime}
+                  {t('detailsEvent.startDatePrefix')} {formattedStartTime}
+                  {formattedEndDate && `${t('detailsEvent.endDatePrefix')} ${formattedEndTime}`}
                 </Text>
               </View>
             </View>
             
-            <View style={styles.info}>
+            
+            <TouchableOpacity onPress={handleOpenMap} style={styles.info}>
               <View style={[styles.infoIcone, { backgroundColor: currentTheme.headerColor }]}>
                 <Icon
                   name="map-marker-radius"
@@ -252,13 +298,13 @@ const DetailsEventScreen = ({ route, navigation }: any) => {
                 />
               </View>
               <View style={styles.infoTextContainer}>
-                <Text style={[styles.infoTitle, { color: currentTheme.textColor }]}>
-                  {event.adresse || 'Lieu non spécifié'}
+                <Text style={[styles.infoTitle, { color: BootstrapColors.primary }]}>
+                  {event.location || t('detailsEvent.locationNotSpecified')}
                 </Text>
               </View>
-            </View>
+            </TouchableOpacity>
 
-            {event.categorie && (
+            {event.category && (
               <View style={styles.info}>
                 <View style={[styles.infoIcone, { backgroundColor: currentTheme.headerColor }]}>
                   <Icon
@@ -270,7 +316,7 @@ const DetailsEventScreen = ({ route, navigation }: any) => {
                 </View>
                 <View style={styles.infoTextContainer}>
                   <Text style={[styles.infoTitle, { color: currentTheme.textColor }]}>
-                    {event.categorie}
+                    {event.category}
                   </Text>
                 </View>
               </View>
@@ -278,123 +324,125 @@ const DetailsEventScreen = ({ route, navigation }: any) => {
           </View>
 
           <View style={styles.descriptionContainer}>
-            <Text style={[styles.sectionTitle, { color: currentTheme.textColor }]}>
-              Plus d\'informations
-            </Text>
+            <Text style={[styles.sectionTitle, { color: currentTheme.textColor }]}>{t('detailsEvent.moreInformation')}</Text>
             <Text style={[styles.description, { color: currentTheme.textColor }]}>
-              {event.description || "Aucune description disponible."}
+              {event.description || t('detailsEvent.noDescriptionAvailable')}
             </Text>
           </View>
 
-          <View style={[styles.ticketSection, { backgroundColor: theme === 'light' ? BootstrapColors.light : currentTheme.backgroundColor }]}>
-            <Text style={[styles.ticketSectionTitle, { color: currentTheme.textColor }]}>
-              Billeterie
-            </Text>
-            
-            <TouchableOpacity 
-              style={[styles.ticketSelectorToggle, { 
-                backgroundColor: theme === 'light' ? BootstrapColors.light : '#343a40',
-                borderColor: theme === 'light' ? BootstrapColors.default : '#495057'
-              }]}
-              onPress={() => setShowTicketSelector(!showTicketSelector)}
-            >
-              <Text style={[styles.ticketSelectorToggleText, { color: BootstrapColors.primary }]}>
-                {showTicketSelector ? 'Masquer les billets' : 'Voir les billets disponibles'}
+          {event.ticket_categories && event.ticket_categories.length > 0 && (
+            isPast ? (
+              <View style={[styles.ticketSection, { backgroundColor: theme === 'light' ? BootstrapColors.light : currentTheme.backgroundColor }]}>
+                <Text style={[styles.ticketSectionTitle, { color: currentTheme.textColor }]}>
+                  {t('detailsEvent.ticketing')}
+                </Text>
+                <Text style={{ color: currentTheme.textColor, textAlign: 'center', marginVertical: 20 }}>
+                  {t('detailsEvent.ticketingNotAvailable')}
+                </Text>
+              </View>
+            ) : (
+            <View style={[styles.ticketSection, { backgroundColor: theme === 'light' ? BootstrapColors.light : currentTheme.backgroundColor }]}>
+              <Text style={[styles.ticketSectionTitle, { color: currentTheme.textColor }]}>
+                {t('detailsEvent.ticketing')}
               </Text>
-              <Icon
-                name={showTicketSelector ? "chevron-up" : "chevron-down"}
-                type="material-community"
-                color={BootstrapColors.primary}
-                size={20}
-              />
-            </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={[styles.ticketSelectorToggle, { 
+                  backgroundColor: theme === 'light' ? BootstrapColors.light : '#343a40',
+                  borderColor: theme === 'light' ? BootstrapColors.default : '#495057'
+                }]}
+                onPress={() => setShowTicketSelector(!showTicketSelector)}
+              >
+                <Text style={[styles.ticketSelectorToggleText, { color: BootstrapColors.primary }]}>
+                  {showTicketSelector ? t('detailsEvent.hideTickets') : t('detailsEvent.viewAvailableTickets')}
+                </Text>
+                <Icon
+                  name={showTicketSelector ? "chevron-up" : "chevron-down"}
+                  type="material-community"
+                  color={BootstrapColors.primary}
+                  size={20}
+                />
+              </TouchableOpacity>
 
-            {showTicketSelector && (
-              <View style={styles.ticketCategoriesContainer}>
-                {ticketCategories.map((category: TicketCategory) => {
-                  const availableTickets = category.availableQuantity - category.soldQuantity;
-                  const currentQuantity = selectedTickets[category.id] || 0;
-                  
-                  return (
-                    <View key={category.id} style={[styles.ticketCategory, { 
-                      backgroundColor: theme === 'light' ? BootstrapColors.light : '#343a40',
-                      borderColor: theme === 'light' ? BootstrapColors.default : '#495057'
-                    }]}>
-                      <View style={styles.ticketHeader}>
-                        <View style={styles.ticketInfo}>
-                          <Text style={[styles.ticketName, { color: currentTheme.textColor }]}>
-                            {category.name}
-                          </Text>
-                          <Text style={styles.ticketPrice}>
-                            {category.price === 0 ? 'GRATUIT' : `${category.price} €`}
-                          </Text>
-                          <Text style={[styles.ticketDescription, { color: currentTheme.textColor }]}>
-                            {category.description}
-                          </Text>
+              {showTicketSelector && (
+                <View style={styles.ticketCategoriesContainer}>
+                  {event.ticket_categories.map((category: TicketCategory) => {
+                    const availableTickets = category.quantity;
+                    const currentQuantity = selectedTickets[category.id] || 0;
+                    
+                    return (
+                      <View key={category.id} style={[styles.ticketCategory, { 
+                        backgroundColor: theme === 'light' ? BootstrapColors.light : '#343a40',
+                        borderColor: theme === 'light' ? BootstrapColors.default : '#495057'
+                      }]}>
+                        <View style={styles.ticketHeader}>
+                          <View style={styles.ticketInfo}>
+                            <Text style={[styles.ticketName, { color: currentTheme.textColor }]}>
+                              {category.name}
+                            </Text>
+                            <Text style={styles.ticketPrice}>
+                              {category.price === 0 ? t('detailsEvent.free') : `${category.price} ${currencySymbol}`}
+                            </Text>
+                            <Text style={[styles.ticketDescription, { color: currentTheme.textColor }]}>
+                              {category.description || ''}
+                            </Text>
+                          </View>
                           
-                          {category.features && category.features.length > 0 && (
-                            <View style={styles.featuresList}>
-                              {category.features.map((feature, index) => (
-                                <Text key={index} style={[styles.featureText, { color: currentTheme.textColor }]}>
-                                  • {feature}
-                                </Text>
-                              ))}
-                            </View>
-                          )}
+                          <View style={styles.quantitySelector}>
+                            <TouchableOpacity 
+                              style={[ 
+                                styles.quantityButton,
+                                currentQuantity <= 0 && styles.quantityButtonDisabled
+                              ]}
+                              onPress={() => updateTicketQuantity(category.id, currentQuantity - 1)}
+                              disabled={currentQuantity <= 0}
+                            >
+                              <Icon name="minus" type="material-community" size={16} color={BootstrapColors.light} />
+                            </TouchableOpacity>
+                            
+                            <Text style={styles.quantityText}>
+                              {currentQuantity}
+                            </Text>
+                            
+                            <TouchableOpacity 
+                              style={[ 
+                                styles.quantityButton,
+                                currentQuantity >= availableTickets && styles.quantityButtonDisabled
+                              ]}
+                              onPress={() => updateTicketQuantity(category.id, currentQuantity + 1)}
+                              disabled={currentQuantity >= availableTickets}
+                            >
+                              <Icon name="plus" type="material-community" size={16} color={BootstrapColors.light} />
+                            </TouchableOpacity>
+                          </View>
                         </View>
                         
-                        <View style={styles.quantitySelector}>
-                          <TouchableOpacity 
-                            style={[ 
-                              styles.quantityButton,
-                              currentQuantity <= 0 && styles.quantityButtonDisabled
-                            ]}
-                            onPress={() => updateTicketQuantity(category.id, currentQuantity - 1)}
-                            disabled={currentQuantity <= 0}
-                          >
-                            <Icon name="minus" type="material-community" size={16} color={BootstrapColors.light} />
-                          </TouchableOpacity>
-                          
-                          <Text style={styles.quantityText}>
-                            {currentQuantity}
-                          </Text>
-                          
-                          <TouchableOpacity 
-                            style={[ 
-                              styles.quantityButton,
-                              currentQuantity >= availableTickets && styles.quantityButtonDisabled
-                            ]}
-                            onPress={() => updateTicketQuantity(category.id, currentQuantity + 1)}
-                            disabled={currentQuantity >= availableTickets}
-                          >
-                            <Icon name="plus" type="material-community" size={16} color={BootstrapColors.light} />
-                          </TouchableOpacity>
-                        </View>
+                        <Text style={styles.availabilityText}>
+                          {t('detailsEvent.availability_other', { count: availableTickets })}
+                        </Text>
                       </View>
-                      
-                      <Text style={styles.availabilityText}>
-                        {availableTickets} place{availableTickets > 1 ? 's' : ''} disponible{availableTickets > 1 ? 's' : ''}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-            )}
+                    );
+                  })}
+                </View>
+              )}
 
-            {getTotalTickets() > 0 && (
-              <View style={[styles.selectionSummary, { backgroundColor: currentTheme.headerColor }]}>
-                <Text style={[styles.summaryText, { color: currentTheme.headerTextColor }]}>
-                  {getTotalTickets()} billet{getTotalTickets() > 1 ? 's' : ''} sélectionné{getTotalTickets() > 1 ? 's' : ''}
-                </Text>
-                <Text style={[styles.totalPrice, { color: currentTheme.headerTextColor }]}>
-                  Total : {getTotalPrice()} €
-                </Text>
-              </View>
-            )}
-          </View>
+              {getTotalTickets() > 0 && (
+                <View style={[styles.selectionSummary, { backgroundColor: currentTheme.headerColor }]}>
+                  <Text style={[styles.summaryText, { color: currentTheme.headerTextColor }]}>
+                    {t('detailsEvent.selectedTickets_other', { count: getTotalTickets() })}
+                  </Text>
+                  <Text style={[styles.totalPrice, { color: currentTheme.headerTextColor }]}>
+                    {t('detailsEvent.totalPrefix')} {getTotalPrice()} {currencySymbol}
+                  </Text>
+                </View>
+              )}
+            </View>
+            )
+          )}
         </ScrollView>
       </View>
 
+      {!isPast && (
       <View style={[ 
         styles.footer,
         {
@@ -414,11 +462,11 @@ const DetailsEventScreen = ({ route, navigation }: any) => {
           <View style={styles.purchaseButtonContent}>
             <View>
               <Text style={styles.purchaseButtonText}>
-                {getTotalTickets() > 0 ? 'PROCÉDER AU PAIEMENT' : 'SÉLECTIONNER DES BILLETS'}
+                {getTotalTickets() > 0 ? t('detailsEvent.proceedToPayment') : t('detailsEvent.selectTickets')}
               </Text>
               {getTotalTickets() > 0 && (
                 <Text style={styles.purchaseButtonSubtext}>
-                  {getTotalTickets()} billet{getTotalTickets() > 1 ? 's' : ''} • {getTotalPrice()} €
+                  {t('detailsEvent.ticket_other', { count: getTotalTickets() })} • {getTotalPrice()} {currencySymbol}
                 </Text>
               )}
             </View>
@@ -431,6 +479,7 @@ const DetailsEventScreen = ({ route, navigation }: any) => {
           </View>
         </TouchableOpacity>
       </View>
+      )}
     </View>
   );
 };

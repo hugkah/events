@@ -15,11 +15,11 @@ const pool = mysql.createPool({
 // Test de la connexion
 pool.getConnection()
   .then(connection => {
-    console.log('Connecté à la base de données MySQL !');
+    
     connection.release();
   })
   .catch(err => {
-    console.error('Erreur de connexion à la base de données:', err.message);
+    
   });
 
 module.exports = pool;

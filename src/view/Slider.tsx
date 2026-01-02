@@ -77,7 +77,7 @@ const styles = {
     borderRadius: 2,
   },
   labelStyle: {
-    textAlign: 'center',
+    textAlign: 'center' as const,
     color: 'blue',
   },
   notchStyle: {

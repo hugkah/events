@@ -6,7 +6,8 @@ const {
     getUserById,
     updateUser,
     deleteUser,
-    uploadProfileImage // Import uploadProfileImage
+    uploadProfileImage, // Import uploadProfileImage
+    updateUserLanguage // Import the new function
 } = require('../controllers/userController');
 const { protect } = require('../middleware/authMiddleware');
 
@@ -24,5 +25,9 @@ router.route('/:id')
 // Nouvelle route pour l'upload d'image de profil
 router.route('/:id/upload_photo')
     .post(upload.single('photo'), uploadProfileImage); // 'photo' est le nom du champ de fichier dans le FormData
+
+// Nouvelle route pour la mise à jour de la préférence linguistique
+router.route('/:id/language')
+    .put(updateUserLanguage);
 
 module.exports = router;

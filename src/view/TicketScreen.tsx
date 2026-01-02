@@ -1,13 +1,49 @@
 import { RouteProp } from '@react-navigation/native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { Dimensions, SafeAreaView, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, Dimensions, ScrollView, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+// 1. Import de la logique des modèles
+import { getTicketModel, TicketModel, TicketModelType } from './ticketModels';
+
+// 2. Import des Composants de Tickets Spécifiques
+import MinimalTicket from './/tickets/MinimalTicket';
+import ClassicTicket from './ClassicTicket'; // Add this import
+import { parseLocalizedDate } from './ticketModels';
+import CorporateTicket from './tickets/CorporateTicket';
+import ElegantTicket from './tickets/ElegantTicket';
+import ModernTicket from './tickets/ModernTicket';
+import NeonTicket from './tickets/NeonTicket';
+import VintageTicket from './tickets/VintageTicket';
+import GradientTicket from './tickets/GradientTicket';
 
 // --- TYPES ---
+
 type TicketScreenRouteProp = RouteProp<{
   TicketDetails: {
+    name: string;
+    photo: string;
+    ticketType: string;
+    event: string;
+    date: string;
+    time: string; // <-- Ajout de 'time'
+    location: string;
+    ticketId: string;
+    ticketModelId?: TicketModelType;
+  };
+}, 'TicketDetails'>;
+
+type Props = {
+  route: TicketScreenRouteProp;
+};
+
+// Interface pour le Layout Standard (fallback)
+interface StandardLayoutProps {
+  data: {
     name: string;
     photo: string;
     ticketType: string;
@@ -16,551 +52,296 @@ type TicketScreenRouteProp = RouteProp<{
     location: string;
     ticketId: string;
   };
-}, 'TicketDetails'>;
+  model: TicketModel;
+  isVIP: boolean;
+}
 
-type Props = {
-  route: TicketScreenRouteProp;
-};
-
-// --- DIMENSIONS ---
-const { width, height } = Dimensions.get('window');
+const { width } = Dimensions.get('window');
 const CARD_WIDTH = width * 0.85;
-const CARD_HEIGHT = CARD_WIDTH * 0.63; // Ratio ajusté pour ce design
 
-// --- COMPOSANT PRINCIPAL ---
-const TicketScreen = ({ route }: Props) => {
-  // Décommenter pour les tests si route.params n'est pas disponible
-  // const defaultParams = {
-  //   name: 'Gérard Larcher',
-  //   photo: 'https://via.placeholder.com/150',
-  //   ticketType: 'VIP',
-  //   event: 'Conférence Tech 2025',
-  //   date: '10 DÉCEMBRE 2025',
-  //   location: 'Palais des Congrès',
-  //   ticketId: 'A1B2-C3D4-E5F6-G7H8',
-  // };
-  // const { name, photo, ticketType, event, date, location, ticketId } = route.params || defaultParams;
+// --- LAYOUT STANDARD (Pour Classic & Gradient) ---
+// Ce composant est utilisé si aucun composant spécifique n'est défini pour un ID
+const StandardLayout: React.FC<StandardLayoutProps> = ({ data, model, isVIP }) => {
+  const { t, i18n } = useTranslation();
+  const colors = isVIP ? model.colors.vip : model.colors.standard;
+  const hasRounded = model.features.includes('Bordures arrondies');
   
-  const { name, photo, ticketType, event, date, location, ticketId } = route.params;
+  const parsedDate = parseLocalizedDate(data.date, i18n.language);
+  let formattedDateRobust: string;
 
-  const isVIP = ticketType === 'VIP';
+  if (parsedDate) {
+    if (i18n.language.startsWith('en')) { // For English, format as YYYY/MM/DD
+      formattedDateRobust = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(parsedDate);
+      formattedDateRobust = formattedDateRobust.replace(/-/g, '/'); // Replace hyphens with slashes
+    } else { // Default to French format (DD/MM/YYYY)
+      formattedDateRobust = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(parsedDate);
+    }
+  } else {
+    formattedDateRobust = t('ticket.unknownDate');
+  }
 
-  const gradientColors: readonly [string, string] = isVIP
-    ? ['#FFD700', '#FFA500']
-    : ['#4682B4', '#6A5ACD'];
-
-  const primaryColor = isVIP ? '#8B4513' : '#2C3E50';
-  const secondaryColor = isVIP ? '#DAA520' : '#3498DB';
-
-  // --- SOUS-COMPOSANTS ---
-
-  // Composant pour l'effet étoilé (utilisé pour les petites étoiles décoratives)
-  const StarIcon = () => (
-    <Text style={styles.starIcon}>★</Text>
-  );
-
-
-
-  // Motif de fond anti-copie (micro-texte)
-  const SecurityBackground = () => (
-    <View style={styles.securityBackground}>
-      <Text style={styles.microText}>
-        {Array(50).fill(`SECURE-TICKET-${ticketId}-${event.replace(/\s/g, '-')}`).join(' • ')}
-      </Text>
-    </View>
-  );
-
-  // Badge dynamique avec style étoilé et brillant (étiquette)
-  const TicketBadge = () => (
-    <View style={styles.badgeContainer}>
+  return (
+    <View style={[styles.stdContainer, { 
+      borderRadius: hasRounded ? 20 : 0, 
+      borderColor: colors.secondary 
+    }]}>
       <LinearGradient
-        colors={isVIP ? ['#FFD700', '#FFA500', '#FFD700'] : ['#C0C0C0', '#E8E8E8', '#C0C0C0']}
-        style={styles.badgeGradient}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
+        colors={colors.gradient as any}
+        start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+        style={styles.stdHeader}
       >
-        {/* Effet de brillance */}
-        <View style={styles.shineEffect} />
-        
-        {/* Étoiles autour du badge pour VIP */}
-        {isVIP && (
-          <>
-            <View style={[styles.star, styles.star1]}><StarIcon /></View>
-            <View style={[styles.star, styles.star2]}><StarIcon /></View>
-            <View style={[styles.star, styles.star3]}><StarIcon /></View>
-            <View style={[styles.star, styles.star4]}><StarIcon /></View>
-          </>
-        )}
-        
-        <View style={[
-          styles.badgeContent,
-          { backgroundColor: isVIP ? 'rgba(255, 215, 0, 0.9)' : 'rgba(192, 192, 192, 0.9)' }
-        ]}>
-          <Text style={[
-            styles.badgeText,
-            { color: isVIP ? '#8B4513' : '#2C3E50' }
-          ]}>
-            {ticketType}
+        <Text style={[styles.stdTitle, { color: colors.text }]}>{data.event}</Text>
+        <View style={styles.stdBadge}>
+          <Text style={[styles.stdBadgeText, { color: colors.accent }]}>
+            {data.ticketType === 'VIP' ? t('ticket.type.vip') : t('ticket.type.standard')}
           </Text>
-          {isVIP && <StarIcon />}
         </View>
       </LinearGradient>
+
+      <View style={styles.stdBody}>
+        <View style={styles.stdLeft}>
+          <Image source={{ uri: data.photo }} style={[styles.stdPhoto, { borderColor: colors.primary }]} />
+          <Text style={[styles.stdName, { color: colors.primary }]}>{data.name}</Text>
+        </View>
+        
+        <View style={[styles.stdSeparator, { backgroundColor: colors.secondary }]} />
+        
+        <View style={styles.stdRight}>
+          <Text style={[styles.stdLabel, { color: colors.secondary }]}>{t('ticket.standardLayout.dateLabel')}</Text>
+          <Text style={[styles.stdValue, { color: colors.primary }]}>{formattedDateRobust}</Text>
+          
+          <Text style={[styles.stdLabel, { color: colors.secondary }]}>{t('ticket.standardLayout.locationLabel')}</Text>
+          <Text style={[styles.stdValue, { color: colors.primary }]} numberOfLines={1}>{data.location}</Text>
+          
+          <View style={styles.stdQr}>
+            <QRCode value={data.ticketId} size={50} color={colors.primary} />
+          </View>
+        </View>
+      </View>
+      
+      <LinearGradient
+        colors={colors.gradient as any}
+        style={{ height: 8 }}
+      />
     </View>
   );
+};
 
-  // --- RENDER ---
+// --- COMPOSANT PRINCIPAL ---
+
+const TicketScreen = ({ route }: Props) => {
+  const { t } = useTranslation();
+  // Récupération des paramètres de navigation
+  const { name, photo, ticketType, event, date, time, location, ticketId, ticketModelId } = route.params;
+
+  // Récupération du modèle de données (Classic par défaut)
+  const model = getTicketModel(ticketModelId || 'classic');
+  const isVIP = ticketType === 'VIP';
+
+  // Sécurité si le modèle n'existe pas
+  if (!model) {
+    return (
+      <SafeAreaView style={styles.center}>
+        <ActivityIndicator size="large" color="#000" />
+      </SafeAreaView>
+    );
+  }
+
+  // Préparation des données pour les composants
+  const ticketData = {
+    name,
+    photo,
+    ticketType,
+    event,
+    date,
+    time, // <-- Ajout de 'time'
+    location,
+    ticketId,
+  };
+
+  // --- LOGIQUE DE SÉLECTION DU COMPOSANT ---
+  const renderTicket = () => {
+    switch (model.id) {
+      // 1. Modèles Sophistiqués (Fichiers externes)
+      case 'corporate':
+        return <CorporateTicket {...ticketData} />;
+      
+      case 'elegant':
+        return <ElegantTicket {...ticketData} />;
+
+      case 'minimal':
+        return <MinimalTicket {...ticketData} />;
+      
+      case 'modern':
+        return <ModernTicket {...ticketData} />;
+      
+      case 'neon':
+        return <NeonTicket {...ticketData} />;
+      
+      case 'vintage':
+        return <VintageTicket {...ticketData} />;
+      
+      case 'classic':
+        return <ClassicTicket {...ticketData} />;
+      
+      case 'gradient':
+        return <GradientTicket {...ticketData} />;
+
+      default:
+        return <StandardLayout data={ticketData} model={model} isVIP={isVIP} />;
+    }
+  };
+
+  // Couleur de fond de l'écran (derrière le ticket) selon le modèle
+  const getScreenBackground = () => {
+    switch (model.id) {
+      case 'neon': return ['#050505', '#1a1a1a'];
+      case 'vintage': return ['#3E2723', '#5D4037'];
+      case 'elegant': return ['#1A1A1A', '#000000'];
+      case 'minimal': return ['#E0E0E0', '#F5F5F5'];
+      default: return ['#F0F4F8', '#D9E2EC']; // Bleu gris clair par défaut
+    }
+  };
+
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.container}>
       <LinearGradient
-        colors={['#f8f9fa', '#e9ecef']}
+        colors={getScreenBackground() as any}
         style={styles.background}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
       >
-        <View style={styles.cardContainer}>
-          {/* Motif de fond anti-copie */}
-          <SecurityBackground />
+        <ScrollView 
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <Text style={[
+            styles.screenTitle, 
+            { color: ['neon', 'elegant', 'vintage'].includes(model.id) ? '#FFF' : '#333' }
+          ]}>
+            {t(model.name).toUpperCase()}
+          </Text>
 
-
-
-
-
-          {/* En-tête de la carte */}
-          <LinearGradient
-            colors={gradientColors}
-            style={styles.cardHeader}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-          >
-            <Text style={styles.cardTitle}>CARTE PARTICIPANT</Text>
-            <Text style={styles.cardSubtitle}>{event}</Text>
-          </LinearGradient>
-
-          {/* Corps de la carte */}
-          <View style={styles.cardBody}>
-            {/* Section gauche - Photo et informations personnelles */}
-            <View style={styles.leftSection}>
-              <View style={styles.nameAbovePhotoContainer}>
-                <Text style={[styles.nameAbovePhotoText, { color: primaryColor }]}>{name.toUpperCase()}</Text>
-              </View>
-              <View style={[styles.photoContainer, { borderColor: primaryColor }]}>
-                <Image 
-                  source={{ uri: photo }} 
-                  style={styles.identityPhoto} 
-                />
-                <View style={[
-                  styles.photoBadge,
-                  { backgroundColor: isVIP ? '#FFD700' : '#C0C0C0' }
-                ]}>
-                  <Text style={[
-                    styles.photoBadgeText,
-                    { color: isVIP ? '#8B4513' : '#2C3E50' }
-                  ]}>
-                    {isVIP ? '★' : '●'}
-                  </Text>
-                </View>
-              </View>
-              
-
-            </View>
-
-            {/* Séparateur vertical avec motif */}
-            <View style={styles.separatorContainer}>
-              <View style={[styles.separator, { backgroundColor: primaryColor }]} />
-              {isVIP && (
-                <>
-                  <View style={[styles.separatorStar, styles.separatorStar1]}><StarIcon /></View>
-                  <View style={[styles.separatorStar, styles.separatorStar2]}><StarIcon /></View>
-                </>
-              )}
-            </View>
-
-            {/* Section droite - Détails de l'événement et QR Code */}
-            <View style={styles.rightSection}>
-              <View style={styles.eventInfo}>
-                <Text style={[styles.eventLabel, { color: primaryColor }]}>ÉVÉNEMENT</Text>
-                <Text style={[styles.eventValue, { color: primaryColor }]}>{event}</Text>
-                
-                <Text style={[styles.eventLabel, { color: primaryColor }]}>DATE</Text>
-                <Text style={[styles.eventValue, { color: primaryColor }]}>{date}</Text>
-                
-                <Text style={[styles.eventLabel, { color: primaryColor }]}>LIEU</Text>
-                <Text style={[styles.eventValue, { color: primaryColor }]}>{location}</Text>
-                
-                <Text style={[styles.eventLabel, { color: primaryColor }]}>ID TICKET</Text>
-                <Text style={[styles.eventValue, { color: primaryColor }]}>{ticketId}</Text>
-                
-                {/* NOM retiré de cette section car maintenant affiché dans la section gauche */}
-              </View>
-
-              {/* QR Code avec cadre spécial */}
-              <View style={styles.qrSection}>
-                <LinearGradient
-                  colors={isVIP ? ['#FFD700', '#FFA500'] : ['#4682B4', '#6A5ACD']}
-                  style={styles.qrFrame}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                >
-                  <View style={styles.qrContainer}>
-                    <QRCode
-                      value={ticketId}
-                      size={CARD_WIDTH * 0.18} // Taille ajustée
-                      backgroundColor="#FFFFFF"
-                      color={primaryColor}
-                    />
-                  </View>
-                </LinearGradient>
-                <Text style={[styles.qrText, { color: primaryColor }]}>
-                  {isVIP ? '★ SCAN VIP ★' : 'SCAN ME'}
-                </Text>
-              </View>
-            </View>
+          {/* Rendu du Ticket Choisi */}
+          <View style={styles.ticketWrapper}>
+            {renderTicket()}
           </View>
-          
-          {/* Pied de carte avec motif de sécurité */}
-          <LinearGradient
-            colors={['#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#FF00FF']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.cardFooter}
-          >
-            <Text style={styles.footerText}>
-              {isVIP ? '★ TICKET VIP EXCLUSIF ★' : 'TICKET STANDARD'} • VALABLE UNIQUEMENT POUR {event.toUpperCase()}
-            </Text>
-            <View style={styles.footerPattern}>
-              <Text style={styles.footerPatternText}>✦ ✦ ✦</Text>
-            </View>
-          </LinearGradient>
 
-          {/* Badge VIP/Standard (positionné en haut à droite) */}
-          <TicketBadge />
-        </View>
+          <Text style={[
+            styles.instruction, 
+            { color: ['neon', 'elegant', 'vintage'].includes(model.id) ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.4)' }
+          ]}>
+            {t('ticket.instruction')}
+          </Text>
+        </ScrollView>
       </LinearGradient>
     </SafeAreaView>
   );
 };
 
-// --- STYLES ---
+// --- STYLES GLOBAUX & STANDARD ---
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#f8f9fa',
+  container: { flex: 1 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  background: { flex: 1 },
+  scrollContent: { 
+    alignItems: 'center', 
+    paddingVertical: 40, 
+    paddingHorizontal: 20,
+    minHeight: '100%'
   },
-  background: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
+  screenTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    letterSpacing: 2,
+    marginBottom: 30,
+    opacity: 0.8
   },
-  cardContainer: {
-    width: CARD_WIDTH,
-    height: CARD_HEIGHT,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
+  ticketWrapper: {
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 10,
+    },
     shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
+    shadowRadius: 20,
+    elevation: 15,
+  },
+  instruction: {
+    marginTop: 40,
+    fontSize: 12,
+    fontWeight: '500'
+  },
+
+  // Styles pour StandardLayout (Fallback)
+  stdContainer: {
+    width: CARD_WIDTH,
+    backgroundColor: '#FFF',
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#ddd',
-    position: 'relative',
   },
-  // Motif de fond anti-copie
-  securityBackground: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    opacity: 0.05,
-    zIndex: 0,
-  },
-  microText: {
-    fontSize: 4,
-    color: '#000',
-    transform: [{ rotate: '-45deg' }],
-    marginLeft: -100,
-    marginTop: -100,
-    fontWeight: '100',
-  },
-
-
-
-  // Placement du badge
-  badgeContainer: {
-    position: 'absolute', 
-    top: 5, 
-    right: 15, 
-    zIndex: 10,
-  },
-  badgeGradient: {
-    borderRadius: 15,
-    padding: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-  shineEffect: {
-    position: 'absolute',
-    top: 0,
-    left: '-50%',
-    width: '50%',
-    height: '100%',
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
-    transform: [{ skewX: '-20deg' }],
-    zIndex: 1,
-  },
-  badgeContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.5)',
-  },
-  badgeText: {
-    fontSize: 8,
-    fontWeight: 'bold',
-    marginRight: 4,
-    letterSpacing: 1,
-  },
-  star: {
-    position: 'absolute',
-    zIndex: 2,
-  },
-  star1: { top: -5, left: -5 },
-  star2: { top: -5, right: -5 },
-  star3: { bottom: -5, left: -5 },
-  star4: { bottom: -5, right: -5 },
-  starIcon: {
-    fontSize: 10,
-    color: '#FFD700',
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
-  },
-  // Header
-  cardHeader: {
-    paddingVertical: 8,
-    paddingHorizontal: 15,
-    borderBottomWidth: 2,
-    borderBottomColor: '#fff',
-    zIndex: 3,
-    position: 'relative',
-  },
-  cardTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    textAlign: 'center',
-    letterSpacing: 1,
-  },
-  cardSubtitle: {
-    fontSize: 10,
-    color: '#FFFFFF',
-    textAlign: 'center',
-    opacity: 0.9,
-  },
-  // Body
-  cardBody: {
-    flex: 1,
-    flexDirection: 'row',
-    padding: 12,
-    zIndex: 3,
-    position: 'relative',
-  },
-  leftSection: {
-    flex: 3,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  photoContainer: {
-    borderWidth: 2,
-    borderRadius: 4,
-    padding: 2,
-    marginRight: 10,
-    position: 'relative',
-  },
-  identityPhoto: {
-    width: 70,
-    height: 80,
-    borderRadius: 2,
-  },
-
-  photoBadge: {
-    position: 'absolute',
-    bottom: -5,
-    right: -5,
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#fff',
-  },
-  photoBadgeText: {
-    fontSize: 8,
-    fontWeight: 'bold',
-  },
-  // Styles pour le nom au-dessus de la photo
-  nameAbovePhotoContainer: {
-    position: 'absolute',
-    top: 98,
-    left: 0,
-    right: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 5,
-     //backgroundColor: 'rgba(40, 31, 84, 0.8)', // Fond semi-transparent pour la lisibilité
-  },
-  nameAbovePhotoText: {
-    fontSize: 9,
-    fontWeight: 'bold',
-    letterSpacing: 1,
-  },
-  // Nouvelle section pour le nom
-  nameSection: {
-    flex: 1,
-    //justifyContent: 'center',
-    marginLeft: 20,
-  },
-  nameLabel: {
-    fontSize: 9,
-    fontWeight: 'bold',
-    marginBottom: 4,
-    letterSpacing: 0.5,
-  },
-  nameValue: {
-    fontSize: 11,
-    fontWeight: 'bold',
-    letterSpacing: 0.3,
-  },
-  personalInfo: {
-    flex: 1,
-  },
-  label: {
-    fontSize: 8,
-    fontWeight: 'bold',
-    marginTop: 4,
-    letterSpacing: 0.5,
-  },
-  value: {
-    fontSize: 10,
-    marginBottom: 6,
-    letterSpacing: 0.3,
-  },
-
-  separatorContainer: {
-    position: 'relative',
-    justifyContent: 'center',
-    marginHorizontal: 8,
-  },
-  separator: {
-    width: 1,
-    height: '80%',
-    alignSelf: 'center',
-    opacity: 0.5,
-  },
-  separatorStar: {
-    position: 'absolute',
-    backgroundColor: '#fff',
-    borderRadius: 6,
-    width: 12,
-    height: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-  },
-  separatorStar1: {
-    top: '20%',
-    left: -6,
-  },
-  separatorStar2: {
-    bottom: '20%',
-    left: -6,
-  },
-  rightSection: {
-    flex: 4,
+  stdHeader: {
+    padding: 15,
     flexDirection: 'row',
     justifyContent: 'space-between',
-  },
-  eventInfo: {
-    flex: 2,
-    justifyContent: 'center',
-  },
-  eventLabel: {
-    fontSize: 7,
-    fontWeight: 'bold',
-    marginTop: 3,
-    letterSpacing: 0.5,
-  },
-  eventValue: {
-    fontSize: 9,
-    marginBottom: 5,
-    fontWeight: '500',
-  },
-  qrSection: {
-    flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
   },
-  qrFrame: {
-    borderRadius: 8,
-    padding: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-    elevation: 3,
-  },
-  qrContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 5,
-    padding: 4,
-  },
-  qrText: {
-    fontSize: 7,
+  stdTitle: {
     fontWeight: 'bold',
-    marginTop: 4,
-    letterSpacing: 0.5,
+    fontSize: 16,
   },
-  // Footer
-  cardFooter: {
+  stdBadge: {
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    paddingHorizontal: 8,
     paddingVertical: 4,
-    paddingHorizontal: 10,
-    position: 'relative',
-    zIndex: 3,
+    borderRadius: 12,
   },
-  footerText: {
-    fontSize: 6,
-    color: '#FFFFFF',
-    textAlign: 'center',
+  stdBadgeText: {
+    fontSize: 10,
     fontWeight: 'bold',
-    letterSpacing: 0.3,
-    zIndex: 4,
-    position: 'relative',
   },
-  footerPattern: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'center',
+  stdBody: {
+    flexDirection: 'row',
+    padding: 20,
+  },
+  stdLeft: {
     alignItems: 'center',
-    opacity: 0.3,
+    width: 80,
   },
-  footerPatternText: {
-    fontSize: 8,
-    color: '#FFFFFF',
-    letterSpacing: 2,
+  stdPhoto: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    borderWidth: 2,
+    marginBottom: 8,
   },
+  stdName: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  stdSeparator: {
+    width: 1,
+    height: '100%',
+    marginHorizontal: 15,
+    opacity: 0.2,
+  },
+  stdRight: {
+    flex: 1,
+    justifyContent: 'space-between',
+  },
+  stdLabel: {
+    fontSize: 9,
+    fontWeight: 'bold',
+    marginBottom: 2,
+  },
+  stdValue: {
+    fontSize: 13,
+    fontWeight: '600',
+    marginBottom: 10,
+  },
+  stdQr: {
+    alignItems: 'flex-end',
+    marginTop: 5,
+  }
 });
 
 export default TicketScreen;

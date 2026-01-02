@@ -1,3 +1,7 @@
+// Disable TypeScript checking for this mock utility
+// because it intentionally uses untyped shapes and dynamic keys.
+// @ts-nocheck
+
 export const auth = {
   signInWithEmailAndPassword: async (email, password) => {
     console.log("Simulated signInWithEmailAndPassword", { email, password });
@@ -21,12 +25,12 @@ export const auth = {
     console.log("Simulated onAuthStateChanged");
     // Simulate a logged-in user after a delay
     setTimeout(() => {
-      callback({ uid: "simulated-uid", email: "test@example.com", displayName: "Simulated User", photoURL: null });
+      callback({ uid: "simulated-uid", email: "test@example.com", displayName: "Hugo Lloris", photoURL: "https://randomuser.me/api/portraits/men/36.jpg" });
     }, 1000);
     // Return an unsubscribe function
     return () => console.log("Simulated onAuthStateChanged unsubscribed");
   },
-  currentUser: { uid: "simulated-uid", email: "test@example.com" }, // Example current user
+  currentUser: { uid: "simulated-uid", email: "test@example.com", displayName: "Hugo Lloris", photoURL: "https://randomuser.me/api/portraits/men/36.jpg" }, // Example current user
   sendPasswordResetEmail: async (email) => {
     console.log("Simulated sendPasswordResetEmail", { email });
     if (email === "test@example.com") {
@@ -49,6 +53,69 @@ export const auth = {
   },
 };
 
+const MOCK_DATA = {
+  users: {
+    "simulated-uid": {
+      displayName: "Hugo Lloris",
+      photoURL: "https://randomuser.me/api/portraits/men/36.jpg",
+      email: "test@example.com",
+    }
+  },
+  events: {
+    "event1": {
+      title: "Concert de Rock",
+      location: "123 Rue de la Musique, Paris",
+      date: { toDate: () => new Date('2025-11-15T19:00:00') },
+      userId: "simulated-uid",
+      ticketModelId: "classic",
+    },
+    "event2": {
+      title: "Festival de Jazz",
+      location: "456 Avenue du Swing, Lyon",
+      date: { toDate: () => new Date('2025-11-20T18:00:00') },
+      userId: "simulated-uid",
+      ticketModelId: "modern",
+    },
+    "event3": {
+      title: "Théâtre Comédie",
+      location: "789 Boulevard des Arts, Marseille",
+      date: { toDate: () => new Date('2025-12-01T20:00:00') },
+      userId: "simulated-uid",
+      ticketModelId: "neon",
+    }
+  },
+  user_tickets: {
+    'ticket-1': {
+      userId: 'simulated-uid',
+      eventId: 'event1',
+      ticketCategoryId: 'standard',
+      quantity: 2,
+      purchaseDate: { toDate: () => new Date() },
+      ticketId: 'TICKET-12345',
+      ticketType: 'Standard',
+    },
+    'ticket-2': {
+      userId: 'simulated-uid',
+      eventId: 'event2',
+      ticketCategoryId: 'vip',
+      quantity: 1,
+      purchaseDate: { toDate: () => new Date() },
+      ticketId: 'TICKET-67890',
+      ticketType: 'VIP',
+    },
+    'ticket-3': {
+      userId: 'simulated-uid',
+      eventId: 'event3',
+      ticketCategoryId: 'standard',
+      quantity: 3,
+      purchaseDate: { toDate: () => new Date() },
+      ticketId: 'TICKET-11223',
+      ticketType: 'Standard',
+    },
+  }
+}
+
+
 export const db = {
   collection: (path) => {
     console.log("Simulated firestore.collection", path);
@@ -56,99 +123,65 @@ export const db = {
       doc: (id) => {
         console.log("Simulated firestore.collection.doc", id);
         const docRef = {
+          id,
+          path,
           get: async () => {
             console.log("Simulated firestore.collection.doc.get", id);
-            // Simulate data retrieval
-            if (path === "users" && id === "simulated-uid") {
+            if (MOCK_DATA[path] && MOCK_DATA[path][id]) {
               return {
                 exists: true,
-                data: () => ({
-                  name: "Simulated User",
-                  email: "test@example.com",
-                }),
-              };
-            }
-            if (path === "events" && id === "event1") { // Assuming "event1" is the eventId being checked
-              return {
-                exists: true,
-                data: () => ({
-                  title: "Simulated Event 1",
-                  createdAt: new Date(),
-                  userId: auth.currentUser.uid, // Match the current user\'s UID
-                  ticketCategories: [
-                    {
-                      id: "ticket-cat-1-standard",
-                      name: "Standard",
-                      price: 10,
-                      description: "Accès général",
-                      availableQuantity: 50,
-                      soldQuantity: 0,
-                      features: ["Accès à l'événement"]
-                    },
-                    {
-                      id: "ticket-cat-1-vip",
-                      name: "VIP",
-                      price: 50,
-                      description: "Accès VIP avec avantages",
-                      availableQuantity: 10,
-                      soldQuantity: 0,
-                      features: ["Accès à l'événement", "Accès lounge VIP"]
-                    }
-                  ]
-                }),
+                data: () => MOCK_DATA[path][id],
               };
             }
             return { exists: false, data: () => undefined };
           },
           set: async (data) => {
             console.log("Simulated firestore.collection.doc.set", id, data);
+            if (!MOCK_DATA[path]) MOCK_DATA[path] = {};
+            MOCK_DATA[path][id] = data;
             return;
           },
           update: async (data) => {
             console.log("Simulated firestore.collection.doc.update", id, data);
+            if (MOCK_DATA[path] && MOCK_DATA[path][id]) {
+              const currentData = MOCK_DATA[path][id];
+              const newData = { ...currentData };
+              for (const key in data) {
+                if (data[key] && typeof data[key] === 'object' && (data[key]._arrayUnion || data[key]._arrayRemove)) {
+                  if (data[key]._arrayUnion) {
+                    const existingArray = new Set(newData[key] || []);
+                    existingArray.add(data[key]._arrayUnion);
+                    newData[key] = Array.from(existingArray);
+                  } else if (data[key]._arrayRemove) {
+                    const existingArray = new Set(newData[key] || []);
+                    existingArray.delete(data[key]._arrayRemove);
+                    newData[key] = Array.from(existingArray);
+                  }
+                } else {
+                  newData[key] = data[key];
+                }
+              }
+              MOCK_DATA[path][id] = newData;
+            }
             return;
           },
           delete: async () => {
             console.log("Simulated firestore.collection.doc.delete", id);
+            if (MOCK_DATA[path] && MOCK_DATA[path][id]) {
+              delete MOCK_DATA[path][id];
+            }
             return;
           },
           onSnapshot: (callback) => {
             console.log("Simulated firestore.collection.doc.onSnapshot", id);
-            // Simulate initial data for the document
-            if (path === "events" && id === "event1") {
+            if (MOCK_DATA[path] && MOCK_DATA[path][id]) {
               callback({
                 exists: true,
-                data: () => ({
-                  title: "Simulated Event 1",
-                  createdAt: new Date(),
-                  userId: auth.currentUser.uid,
-                  authorizedUsers: ["simulated-uid-2"], // Example authorized user
-                  ticketCategories: [
-                    {
-                      id: "ticket-cat-1-standard",
-                      name: "Standard",
-                      price: 10,
-                      description: "Accès général",
-                      availableQuantity: 50,
-                      soldQuantity: 0,
-                      features: ["Accès à l'événement"]
-                    },
-                    {
-                      id: "ticket-cat-1-vip",
-                      name: "VIP",
-                      price: 50,
-                      description: "Accès VIP avec avantages",
-                      availableQuantity: 10,
-                      soldQuantity: 0,
-                      features: ["Accès à l'événement", "Accès lounge VIP"]
-                    }
-                  ]
-                }),
+                data: () => MOCK_DATA[path][id],
               });
             } else {
               callback({ exists: false, data: () => undefined });
             }
-            // Return an unsubscribe function
             return () => console.log("Simulated doc onSnapshot unsubscribed");
           },
         };
@@ -156,93 +189,67 @@ export const db = {
       },
       add: async (data) => {
         console.log("Simulated firestore.collection.add", data);
-        return { id: "simulated-doc-id" };
+        const newId = `simulated-${path}-${Date.now()}`;
+        if (!MOCK_DATA[path]) MOCK_DATA[path] = {};
+        MOCK_DATA[path][newId] = data;
+        return { id: newId };
       },
-      where: () => collectionRef, // Simple chaining, returns itself
-      orderBy: () => collectionRef, // Simple chaining, returns itself
-      get: async () => {
-        console.log("Simulated firestore.collection.get", path);
-        // Simulate a list of documents
-        let docs = [];
-        if (path === "events") {
-          docs = [
-            { id: "event1", data: () => ({ title: "Simulated Event 1", createdAt: new Date(), userId: auth.currentUser.uid, ticketCategories: [ { id: "ticket-cat-1-standard", name: "Standard", price: 10, description: "Accès général", availableQuantity: 50, soldQuantity: 0, features: ["Accès à l'événement"] }, { id: "ticket-cat-1-vip", name: "VIP", price: 50, description: "Accès VIP avec avantages", availableQuantity: 10, soldQuantity: 0, features: ["Accès à l'événement", "Accès lounge VIP"] } ] }) },
-            { id: "event2", data: () => ({
-              title: "Simulated Event 2",
-              createdAt: new Date(),
-              ticketCategories: [
-                {
-                  id: "ticket-cat-2-standard",
-                  name: "General Admission",
-                  price: 15,
-                  description: "Entry to the event",
-                  availableQuantity: 30,
-                  soldQuantity: 0,
-                  features: ["Entry"]
-                },
-                {
-                  id: "ticket-cat-2-premium",
-                  name: "Premium",
-                  price: 60,
-                  description: "Premium access with perks",
-                  availableQuantity: 5,
-                  soldQuantity: 0,
-                  features: ["Entry", "Premium seating", "Complimentary drink"]
-                }
-              ]
-            }) }
-          ];
+      where: (field, op, value) => {
+        // This is a simplified where clause for the user_tickets collection
+        console.log(`Simulated where: ${field} ${op} ${value}`);
+        collectionRef.get = async () => {
+          if (path === 'user_tickets' && field === 'userId' && op === '==') {
+            const userTickets = Object.entries(MOCK_DATA.user_tickets).filter(([id, ticket]) => ticket.userId === value);
+            return {
+              docs: userTickets.map(([id, ticket]) => ({ id: id, data: () => ticket })),
+              forEach: (callback) => userTickets.forEach(([id, ticket]) => callback({ id: id, data: () => ticket })),
+              size: userTickets.length,
+            };
+          }
+          return { docs: [], forEach: () => {}, size: 0 };
         }
-        // Return an object with a forEach method
+        return collectionRef;
+      },
+      orderBy: () => collectionRef,
+      get: async () => {
+        console.log("Simulated firestore.collection.get (default)", path);
+        const collectionData = MOCK_DATA[path] || {};
+        const docs = Object.keys(collectionData).map(id => ({
+          id: id,
+          data: () => collectionData[id]
+        }));
+        
         return {
           docs: docs,
-          forEach: (callback) => {
-            docs.forEach(callback);
-          },
+          forEach: (callback) => docs.forEach(callback),
+          size: docs.length,
         };
       },
       onSnapshot: (callback) => {
         console.log("Simulated firestore.collection.onSnapshot", path);
-        // Simulate initial data
-        let docs = [];
-        if (path === "events") {
-          docs = [
-            { id: "event1", data: () => ({ title: "Simulated Event 1", createdAt: new Date(), userId: auth.currentUser.uid, ticketCategories: [ { id: "ticket-cat-1-standard", name: "Standard", price: 10, description: "Accès général", availableQuantity: 50, soldQuantity: 0, features: ["Accès à l'événement"] }, { id: "ticket-cat-1-vip", name: "VIP", price: 50, description: "Accès VIP avec avantages", availableQuantity: 10, soldQuantity: 0, features: ["Accès à l'événement", "Accès lounge VIP"] } ] }) },
-            { id: "event2", data: () => ({
-              title: "Simulated Event 2",
-              createdAt: new Date(),
-              ticketCategories: [
-                {
-                  id: "ticket-cat-2-standard",
-                  name: "General Admission",
-                  price: 15,
-                  description: "Entry to the event",
-                  availableQuantity: 30,
-                  soldQuantity: 0,
-                  features: ["Entry"]
-                },
-                {
-                  id: "ticket-cat-2-premium",
-                  name: "Premium",
-                  price: 60,
-                  description: "Premium access with perks",
-                  availableQuantity: 5,
-                  soldQuantity: 0,
-                  features: ["Entry", "Premium seating", "Complimentary drink"]
-                }
-              ]
-            }) }
-          ];
-        }
-        // Pass an object with a forEach method
+        const collectionData = MOCK_DATA[path] || {};
+        const docs = Object.keys(collectionData).map(id => ({
+          id: id,
+          data: () => collectionData[id]
+        }));
+
         callback({
           docs: docs,
           forEach: (forEachCallback) => {
             docs.forEach(forEachCallback);
           },
         });
-        // Return an unsubscribe function
         return () => console.log("Simulated onSnapshot unsubscribed");
+      },
+      FieldValue: { // Ajout de FieldValue
+        arrayUnion: (value) => {
+          console.log("Simulated FieldValue.arrayUnion", value);
+          return { _arrayUnion: value }; 
+        },
+        arrayRemove: (value) => {
+          console.log("Simulated FieldValue.arrayRemove", value);
+          return { _arrayRemove: value }; 
+        },
       },
     };
     return collectionRef;
@@ -265,8 +272,26 @@ export const db = {
       },
       commit: async () => {
         console.log("Simulated batch.commit", writes);
-        // In a real scenario, you'd apply these writes to your mock data store.
-        // For now, we just log them.
+        // Apply writes to the mock data store
+        for (const w of writes) {
+          const { type, docRef, data } = w;
+          const p = docRef && docRef.path;
+          const id = docRef && docRef.id;
+          if (!p || !id) {
+            console.log("batch.commit: missing docRef.path or id", docRef);
+            continue;
+          }
+          if (type === "set") {
+            if (!MOCK_DATA[p]) MOCK_DATA[p] = {};
+            MOCK_DATA[p][id] = data;
+          } else if (type === "update") {
+            if (!MOCK_DATA[p]) MOCK_DATA[p] = {};
+            MOCK_DATA[p][id] = { ...(MOCK_DATA[p][id] || {}), ...data };
+          } else if (type === "delete") {
+            if (MOCK_DATA[p] && MOCK_DATA[p][id]) delete MOCK_DATA[p][id];
+          }
+        }
+        writes.length = 0;
         return Promise.resolve();
       },
     };

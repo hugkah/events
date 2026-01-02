@@ -1,26 +1,25 @@
 import React, { useContext } from 'react';
 import { createDrawerNavigator } from '@react-navigation/drawer';
-import SettingsScreen from '../view/SettingsScreen';
-import { View, Text } from 'react-native';
+import { View, Text } from 'react-native'; // Assuming View and Text might be used in DrawerContent or other components, though not directly in Drawernavigation function itself
 import { Icon } from '@rneui/base';
 
 import DrawerContent from './DrawerContent';
-import ProfileScreen from '../view/ProfileScreen';
-import ContactScreen from '../view/ContactScreen';
-import NotificationScreen from '../view/NotificationScreen';
+
 import MainStack from './MainStack';
-import MyTicketsScreen from '../view/MyTicketsScreen';
 import { ThemeContext } from '../context/ThemeContext';
 import { lightTheme, darkTheme } from '../constant/theme';
+import { useTranslation } from 'react-i18next';
 
 const Drawer = createDrawerNavigator();
 
 function Drawernavigation() {
   const { theme } = useContext(ThemeContext);
   const currentTheme = theme === 'light' ? lightTheme : darkTheme;
+  const { t } = useTranslation();
 
   return (
     <Drawer.Navigator 
+      id="MainDrawer"
       drawerContent={(props) => <DrawerContent {...props} />}
       screenOptions={{ 
         headerShown: false,
@@ -38,85 +37,10 @@ function Drawernavigation() {
         name="Home"  
         component={MainStack} 
         options={{ 
+          title: t('drawer.home'),
           drawerIcon: ({ color, size, focused }) => (
             <Icon
               name="home"
-              color={color}
-              size={size}
-              type="feather"
-            />
-          ),
-        }}
-      />
-      <Drawer.Screen 
-        name="MyTickets" 
-        component={MyTicketsScreen}  
-        options={{ 
-          title: 'Mes Tickets',
-          drawerIcon: ({ color, size, focused }) => (
-            <Icon
-              name="ticket"
-              color={color}
-              size={size}
-              type="material-community"
-            />
-          ),
-        }}
-      />
-      
-      <Drawer.Screen 
-        name="profile" 
-        component={ProfileScreen}  
-        options={{ 
-          title: 'Profile',
-          drawerIcon: ({ color, size, focused }) => (
-            <Icon
-              name="user"
-              color={color}
-              size={size}
-              type="feather"
-            />
-          ),
-        }}
-      />
-      <Drawer.Screen 
-        name="setting" 
-        component={SettingsScreen}  
-        options={{ 
-          title: 'Paramètre',
-          drawerIcon: ({ color, size, focused }) => (
-            <Icon
-              name="settings"
-              color={color}
-              size={size}
-              type="feather"
-            />
-          ),
-        }}
-      />
-      <Drawer.Screen 
-        name="notification" 
-        component={NotificationScreen}  
-        options={{ 
-          title: 'Notifications',
-          drawerIcon: ({ color, size, focused }) => (
-            <Icon
-              name="bell"
-              color={color}
-              size={size}
-              type="feather"
-            />
-          ),
-        }}
-      />
-      <Drawer.Screen 
-        name="contact" 
-        component={ContactScreen}  
-        options={{ 
-          title: 'Nous-contactez',
-          drawerIcon: ({ color, size, focused }) => (
-            <Icon
-              name="message-circle"
               color={color}
               size={size}
               type="feather"

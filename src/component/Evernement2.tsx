@@ -1,86 +1,60 @@
-import React, { useContext, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
-import { BootstrapColors } from '../constant/couleur';
 import { Icon } from '@rneui/base';
-import { stylesApp } from '../style/style';
 import { Image } from 'expo-image';
+import React, { useContext } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { BootstrapColors } from '../constant/couleur';
+import { darkTheme, lightTheme } from '../constant/theme';
 import { ThemeContext } from '../context/ThemeContext';
-import { lightTheme, darkTheme } from '../constant/theme';
-
-// Import des dépendances Firebase (à ajouter si manquantes)
-import { auth, db } from '../utils/mockFirebase';
+import { stylesApp } from '../style/style';
 
 
-type Evernement2Props = {
+interface Evernement2Props {
     id: string | number;
-    image: string;
-    nom: string;
-    adresse: string;
-    date: string;
+    imageSource: any; // Can be { uri: string } or a number from require()
+    title: string;
+    location: string;
+    event_date: string;
     navigation: {
         navigate: (screen: string, params?: any) => void;
     };
     liked: boolean;
+    onLikeToggle: (id: string | number, liked: boolean) => void;
+    isLive: boolean; // Ajout de la prop isLive
 };
 
-const Evernement2: React.FC<Evernement2Props> = ({ id, image, nom, adresse, date, navigation, liked }) => {
+const Evernement2: React.FC<Evernement2Props> = ({ id, imageSource, title, location, event_date, navigation, liked, onLikeToggle, isLive }) => {
     const { theme } = useContext(ThemeContext);
     const currentTheme = theme === 'light' ? lightTheme : darkTheme;
+    const { t, i18n } = useTranslation();
 
-    const [isLiked, setIsLiked] = useState(liked);
-    const [isLoading, setIsLoading] = useState(false);
-
-    const handleLike = async () => {
-        // Vérification que l'utilisateur est connecté
-        const user = auth?.currentUser;
-        if (!user) {
-            Alert.alert('Connexion requise', 'Veuillez vous connecter pour aimer un événement');
-            return;
-        }
-
-        setIsLoading(true);
-
-        try {
-            const likeRef = db.collection("likes").doc(`${user.uid}_${id}`);
-
-            if (isLiked) {
-                // Unlike the event
-                await likeRef.delete();
-                setIsLiked(false);
-            } else {
-                // Like the event
-                await likeRef.set({
-                    userId: user.uid,
-                    eventId: id,
-                    createdAt: new Date()
-                });
-                setIsLiked(true);
-            }
-        } catch (error) {
-            console.error('Erreur lors de la mise à jour du like:', error);
-            Alert.alert('Erreur', 'Impossible de mettre à jour le like');
-            // Revert the UI state in case of error
-            setIsLiked(!isLiked);
-        } finally {
-            setIsLoading(false);
-        }
+    const handleLikePress = () => {
+        onLikeToggle(id, liked);
     };
 
-    const handleParticipate = () => {
-        // Implémentation de la fonction de participation
-        Alert.alert('Participation', 'Fonctionnalité de participation à implémenter');
-    };
-
+      const handleParticipate = () => {
+        navigation.navigate('DetailsEvent', { eventId: id });
+      };
     const handlePress = () => {
         navigation.navigate('DetailsEvent', { eventId: id });
     };
 
-    // Gestion des valeurs nulles ou undefined
-    const safeNom = nom || 'Événement sans nom';
-    const safeAdresse = adresse || 'Adresse non disponible';
-    const safeDate = date || 'Date non spécifiée';
+    const formatDate = (dateString: string): string => {
+        if (!dateString) return t('evenement.dateNotSpecified');
+        
+        const parsedDate = dateString ? new Date(dateString) : null;
+        if (!parsedDate) {
+          return t('evenement.dateNotSpecified');
+        }
+        return new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'long', year: 'numeric' }).format(parsedDate);
+    };
 
-    const adresseAbrege = safeAdresse.length > 18 ? `${safeAdresse.substring(0, 18)}...` : safeAdresse;
+    // Gestion des valeurs nulles ou undefined
+    const safeTitle = title || t('evenement.noNameEvent');
+    const safeLocation = location || t('evenement.addressNotAvailable');
+    const formattedDate = formatDate(event_date);
+
+    const adresseAbrege = safeLocation.length > 18 ? `${safeLocation.substring(0, 18)}...` : safeLocation;
 
     return (
         <TouchableOpacity 
@@ -89,15 +63,20 @@ const Evernement2: React.FC<Evernement2Props> = ({ id, image, nom, adresse, date
             activeOpacity={0.7}
         >
             <Image 
-                source={image} 
+                source={imageSource} 
                 style={styles.image}
                 contentFit="cover"
                 transition={300}
             />
+            {isLive && (
+                <View style={styles.liveBadge}>
+                    <Text style={styles.liveBadgeText}>LIVE</Text>
+                </View>
+            )}
             <View style={styles.detailsContainer}>
-                <Text style={[styles.date, { color: currentTheme.textColor }]}>{safeDate}</Text>
+                <Text style={[styles.date, { color: currentTheme.textColor }]}>{formattedDate}</Text>
                 <Text style={[styles.nom, { color: currentTheme.textColor }]} numberOfLines={2}>
-                    {safeNom}
+                    {safeTitle}
                 </Text>
                 <View style={styles.addressContainer}>
                     <Icon 
@@ -114,27 +93,24 @@ const Evernement2: React.FC<Evernement2Props> = ({ id, image, nom, adresse, date
                     <TouchableOpacity 
                         style={[stylesApp.button, styles.participateButton]} 
                         onPress={handleParticipate}
-                        disabled={isLoading}
                     >
-                        <Text style={stylesApp.buttonText}>Participer</Text>
+                        <Text style={stylesApp.buttonText}>{t('evenement.participateButton')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity 
-                        onPress={handleLike} 
+                        onPress={handleLikePress} 
                         style={[
                             styles.likeButton, 
-                            isLiked && styles.likedButton,
-                            isLoading && styles.disabledButton
+                            liked && styles.likedButton
                         ]}
-                        disabled={isLoading}
                     >
                         <Icon 
-                            name={isLiked ? "heart" : "heart-o"} 
+                            name={liked ? "heart" : "heart-o"} 
                             size={16} 
-                            color={isLiked ? "white" : BootstrapColors.primary} 
+                            color={liked ? "white" : BootstrapColors.primary} 
                             type="font-awesome"  
                         />
-                        <Text style={[styles.likeText, isLiked && styles.likedText]}>
-                            {isLiked ? 'Aimé' : 'J\'aime'}
+                        <Text style={[styles.likeText, liked && styles.likedText]}>
+                            {liked ? t('evenement.likedText') : t('evenement.likeText')}
                         </Text>
                     </TouchableOpacity>
                 </View>
@@ -197,12 +173,12 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        marginTop: 8,
+        marginTop: 5,
     },
     participateButton: {
         backgroundColor: BootstrapColors.primary,
-        width: 100,
-        marginRight: 8,
+        width: 90,
+        marginRight: 5,
         paddingVertical: 6,
     },
     likeButton: {
@@ -215,7 +191,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: BootstrapColors.primary,
         backgroundColor: 'transparent',
-        minWidth: 80,
+        minWidth: 75,
     },
     likedButton: {
         backgroundColor: BootstrapColors.primary,
@@ -232,6 +208,21 @@ const styles = StyleSheet.create({
     },
     likedText: {
         color: 'white',
+    },
+    liveBadge: {
+        position: 'absolute',
+        top: 10, // Ajuster la position si nécessaire
+        right: 10, // Ajuster la position si nécessaire
+        backgroundColor: BootstrapColors.danger,
+        borderRadius: 5,
+        paddingHorizontal: 6,
+        paddingVertical: 3,
+        zIndex: 1, // Pour s'assurer qu'il est au-dessus de l'image
+    },
+    liveBadgeText: {
+        color: 'white',
+        fontSize: 10,
+        fontWeight: 'bold',
     }
 });
 

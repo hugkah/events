@@ -1,19 +1,18 @@
 import { useFocusEffect } from '@react-navigation/native';
-import React, { useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
-  RefreshControl,
+  FlatList,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { SheetManager } from 'react-native-actions-sheet';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Categorie from '../component/Categorie';
 import CircularLoadingScreen from '../component/CircularLoadingScreen';
 import Evenement from '../component/Evernement'; // Correction du nom (Evernement -> Evenement)
@@ -26,7 +25,6 @@ import { darkTheme, lightTheme } from '../constant/theme';
 import { ThemeContext } from '../context/ThemeContext';
 import { setBadgeCount } from '../utils/NotificationHandler';
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNetInfo } from '@react-native-community/netinfo';
 import { Icon } from '@rneui/base';
 import eventService, { API_BASE_URL } from '../services/eventService';
@@ -201,15 +199,26 @@ const HomeScreen = ({ navigation }: HomeScreenProps) => {
   const [allEvents, setAllEvents] = useState<any[]>([]);
 
   const uniqueCities = useMemo(() => {
-    const cities = allEvents.map(event => event.location).filter(Boolean); // Get all locations, filter out null/undefined
+    const cities = (allEvents || []).map(event => event.location).filter(Boolean); // Get all locations, filter out null/undefined
     const uniqueCityNames = Array.from(new Set(cities)); // Get unique city names
     return uniqueCityNames.map(city => ({ label: city, value: city })); // Format for DropDownPicker
   }, [allEvents]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notificationCount, setNotificationCount] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
+  const [newEventCount, setNewEventCount] = useState(0);
 
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadingNewEvents, setLoadingNewEvents] = useState(false); // To indicate loading when scrolling
+
+  const allEventsRef = useRef<any[]>([]);
+
+  // Ref for polling interval
+  const refreshIntervalRef = useRef<any>(null);
+
+  // Filters state (initial defaults)
   const [filters, setFilters] = useState<Filters>({
     keyword: '',
     category: '',
@@ -220,64 +229,95 @@ const HomeScreen = ({ navigation }: HomeScreenProps) => {
     priceRange: { min: 0, max: 1000000 },
   });
 
-  // Référence pour l'intervalle
-  const refreshIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  // Notification count state
+  const [notificationCount, setNotificationCount] = useState<number>(0);
 
-  const loadAndFetchEvents = useCallback(async (isFocused: boolean = false) => {
-    setRefreshing(true);
-    setError(null);
+  useEffect(() => {
+    allEventsRef.current = allEvents;
+  }, [allEvents]);
 
-    // 1. Essayer de charger depuis le cache d'abord
-    try {
-      const cachedData = await AsyncStorage.getItem('cached_events');
-      if (cachedData) {
-        const parsedData = JSON.parse(cachedData);
-        setAllEvents(parsedData);
-        setLoading(false);
-      }
-    } catch (e) {
-      console.error("Error reading or parsing cached events:", e);
-      await AsyncStorage.removeItem('cached_events'); // Clear corrupted cache
+  const loadAndFetchEvents = useCallback(async (page: number, refresh = false) => {
+    if ((!hasMore && page > 1) || loadingNewEvents) {
+      return;
     }
+    const limit = 10;
+    try {
+      const fetchedEventsResponse = await eventService.getEvents({ page: page, limit, status: 'upcoming' } as any);
 
-    // 2. Ensuite, récupérer depuis l'API si connecté
-    if (netInfo.isConnected) {
-      try {
-        if (allEvents.length === 0 || isFocused) {
-          setLoading(true);
-        }
-        const fetchedEvents = await eventService.getEvents({ status: 'upcoming' });
-        setAllEvents(fetchedEvents);
-        setError(null);
-        await AsyncStorage.setItem('cached_events', JSON.stringify(fetchedEvents));
-      } catch (e: any) {
-        if (allEvents.length === 0) {
-          setError(t('home.offlineErrorServer'));
-        }
-    
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
+      // The backend may return an array or an object { events, totalPages }.
+      // Be defensive and normalize both shapes.
+      const eventsFromResponse = Array.isArray(fetchedEventsResponse)
+        ? fetchedEventsResponse
+        : (fetchedEventsResponse && fetchedEventsResponse.events) || [];
+      const normalizedEvents = Array.isArray(fetchedEventsResponse)
+        ? fetchedEventsResponse
+        : (fetchedEventsResponse && fetchedEventsResponse.events) || [];
+      const totalPages = fetchedEventsResponse && (fetchedEventsResponse.totalPages || fetchedEventsResponse.total_pages);
+
+      if (refresh) {
+        setAllEvents(normalizedEvents || []);
+        setNewEventCount(0);
+      } else {
+        setAllEvents(prevEvents => (page === 1 ? (normalizedEvents || []) : ([...(prevEvents || []), ...(normalizedEvents || [])])));
       }
-    } else if (allEvents.length === 0) {
-      setError(t('home.offlineErrorCache'));
+
+      // If backend provides totalPages, use it; otherwise infer by page size
+      if (typeof totalPages === 'number') {
+        setHasMore(page < totalPages);
+      } else {
+        setHasMore((normalizedEvents || []).length === limit);
+      }
+    } catch (e: any) {
+      console.error('Error fetching events:', e);
+      if (allEventsRef.current.length === 0) { // Using allEventsRef.current instead of allEvents
+        setError(t('home.offlineErrorServer'));
+      }
+    } finally {
       setLoading(false);
       setRefreshing(false);
-    } else {
-      setRefreshing(false);
+      setLoadingNewEvents(false);
     }
-  }, [netInfo.isConnected, t, allEvents.length]);
+  }, [hasMore, loadingNewEvents, t, netInfo.isConnected]);
+
+  const handleRefresh = useCallback(() => {
+    setCurrentPage(1);
+    setHasMore(true);
+    setNewEventCount(0); // Reset new event count on refresh
+    loadAndFetchEvents(1, true);
+  }, [loadAndFetchEvents]);
+
+  const handleLoadMore = useCallback(() => {
+    if (hasMore && !loading && !loadingNewEvents) {
+      setCurrentPage(prevPage => prevPage + 1);
+    }
+  }, [hasMore, loading, loadingNewEvents]);
+
+  const onNewEventsPress = () => {
+    handleRefresh();
+  };
 
   useFocusEffect(
     useCallback(() => {
-      loadAndFetchEvents(true);
+      loadAndFetchEvents(1, true); // Initial load/refresh
       
-      // Configurer l'intervalle de rafraîchissement
-      refreshIntervalRef.current = setInterval(() => {
+      // Polling pour les nouveaux événements
+      refreshIntervalRef.current = setInterval(async () => {
         if (netInfo.isConnected) {
-          loadAndFetchEvents();
+          try {
+            const latestEventResponse = await eventService.getEvents({ page: 1, limit: 1 } as any);
+            // Defensive checks in case the service returns undefined or a different shape
+            const latestEvent = latestEventResponse && latestEventResponse.events && latestEventResponse.events.length > 0
+              ? latestEventResponse.events[0]
+              : null;
+
+            if (latestEvent && allEventsRef.current && allEventsRef.current.length > 0 && latestEvent.id !== allEventsRef.current[0].id) {
+              setNewEventCount(prevCount => prevCount + 1);
+            }
+          } catch (error) {
+            console.error('Erreur lors de la vérification de nouveaux événements :', error);
+          }
         }
-      }, 10000);
+      }, 10000); // Poll every 10 seconds
 
       return () => {
         if (refreshIntervalRef.current) {
@@ -285,8 +325,15 @@ const HomeScreen = ({ navigation }: HomeScreenProps) => {
           refreshIntervalRef.current = null;
         }
       };
-    }, [loadAndFetchEvents, netInfo.isConnected])
+    }, [netInfo.isConnected, loadAndFetchEvents]) // Added loadAndFetchEvents to dependencies since it's called initially
   );
+
+  // Déclencher le chargement lorsque currentPage change (pour le "charger plus")
+  useEffect(() => {
+    if (currentPage > 1) {
+      loadAndFetchEvents(currentPage);
+    }
+  }, [currentPage, loadAndFetchEvents]);
 
   // Définir la racine du serveur pour les images
   const SERVER_ROOT_URL = API_BASE_URL ? API_BASE_URL.replace('/api', '') : '';
@@ -333,12 +380,12 @@ const HomeScreen = ({ navigation }: HomeScreenProps) => {
   };
 
   const trendingEvents = useMemo(() => 
-    allEvents.filter(event => event.is_trending),
+    (allEvents || []).filter(event => event.is_trending),
     [allEvents]
   );
   
   const filteredOtherEvents = useMemo(() => {
-    let otherEvents = allEvents;
+    let otherEvents = allEvents || [];
   
     // Helper pour les vérifications de date
     const today = new Date();
@@ -421,7 +468,7 @@ const HomeScreen = ({ navigation }: HomeScreenProps) => {
   }, [allEvents, filters]);
 
   // Gérer l'état de chargement/erreur
-  if (loading && allEvents.length === 0) {
+  if (loading && allEventsRef.current.length === 0) {
     return <CircularLoadingScreen />;
   }
 
@@ -431,7 +478,7 @@ const HomeScreen = ({ navigation }: HomeScreenProps) => {
         <Text style={[styles.errorText, { color: 'red' }]}>{error}</Text>
         <TouchableOpacity 
           style={styles.retryButton}
-          onPress={() => loadAndFetchEvents(true)}
+          onPress={() => loadAndFetchEvents(1, true)}
         >
           <Text style={styles.retryButtonText}>Réessayer</Text>
         </TouchableOpacity>
@@ -479,7 +526,7 @@ const HomeScreen = ({ navigation }: HomeScreenProps) => {
               key={categorie.id}
               name={categorie.nomIcone}
               type={categorie.typeIcone}
-              categorie={categorie.name}
+              categorie={t(categorie.translationKeyName)}
               onPress={() => setFilters(prev => ({...prev, category: categorie.name}))}
               isSelected={filters.category === categorie.name}
             />
@@ -488,130 +535,123 @@ const HomeScreen = ({ navigation }: HomeScreenProps) => {
       </ScrollView> 
 
       <View style={styles.eventsContainer}>
-        <ScrollView
+        <FlatList
           style={styles.eventsScrollView}
           showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => loadAndFetchEvents()}
-              tintColor={currentTheme.textColor}
-              titleColor={currentTheme.textColor}
-            />
-          }
-          contentContainerStyle={{ paddingBottom: 50 + insets.bottom }}
-        >          
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: currentTheme.textColor }]}>{t('home.trendingEvents')}</Text> 
-            <TouchableOpacity 
-              style={styles.seeMoreButton}
-              onPress={() => {
-                // Navigation vers la page des événements tendance
-                navigation.navigate('Event', { filter: 'trending' });
-              }}
-            >
-              <Text style={[styles.seeMoreText, { color: currentTheme.textColor }]}>{t('home.seeMore')}</Text> 
-              <Icon
-                name='fast-forward-outline'
-                type='material-community'
-                size={20}
-                color={currentTheme.textColor}
-                style={styles.seeMoreIcon}
+          data={filteredOtherEvents}
+          keyExtractor={(item) => item.id.toString()}
+          renderItem={({ item }) => {
+            const imageSource = item.image_url && SERVER_ROOT_URL
+              ? { uri: `${SERVER_ROOT_URL}${item.image_url}` }
+              : require('../img/paster2.jpg');
+
+            return (
+              <Evenement2
+                id={item.id}
+                imageSource={imageSource}
+                title={item.title}
+                location={item.location}
+                event_date={item.start_date}
+                navigation={navigation}
+                liked={item.liked}
+                onLikeToggle={handleLikeToggle}
+                isLive={
+                  item.start_date && item.end_date
+                    ? new Date(item.start_date) <= new Date() && new Date(item.end_date) >= new Date()
+                    : item.start_date && !item.end_date
+                        ? new Date(item.start_date) <= new Date()
+                        : false
+                }
               />
-            </TouchableOpacity>
-          </View> 
-
-          <ScrollView 
-            horizontal 
-            showsHorizontalScrollIndicator={false}
-            style={styles.horizontalScrollView}
-          >
-            {loading && trendingEvents.length === 0 ? (
-              <ActivityIndicator size="large" color={BootstrapColors.primary} style={styles.centered} />
-            ) : trendingEvents.length > 0 ? (
-              trendingEvents.map((event) => {
-                const imageSource = event.image_url && SERVER_ROOT_URL
-                  ? { uri: `${SERVER_ROOT_URL}${event.image_url}` } 
-                  : require('../img/paster.jpg');
-
-                return (
-                  <Evenement
-                    key={event.id}
-                    id={event.id}
-                    imageSource={imageSource}
-                    title={event.title}
-                    location={event.location}
-                    event_date={event.start_date}
-                    navigation={navigation}
-                    liked={event.liked}
-                    onLikeToggle={handleLikeToggle}
-                    isLive={
-                      event.start_date && event.end_date
-                        ? new Date(event.start_date) <= new Date() && new Date(event.end_date) >= new Date()
-                        : event.start_date && !event.end_date
-                            ? new Date(event.start_date) <= new Date()
-                            : false
-                    }
+            );
+          }}
+          ListHeaderComponent={() => (
+            <>
+              <View style={styles.sectionHeader}>
+                <Text style={[styles.sectionTitle, { color: currentTheme.textColor }]}>{t('home.trendingEvents')}</Text>
+                <TouchableOpacity
+                  style={styles.seeMoreButton}
+                  onPress={() => navigation.navigate('Event', { filter: 'trending' })}
+                >
+                  <Text style={[styles.seeMoreText, { color: currentTheme.textColor }]}>{t('home.seeMore')}</Text>
+                  <Icon
+                    name='fast-forward-outline'
+                    type='material-community'
+                    size={20}
+                    color={currentTheme.textColor}
+                    style={styles.seeMoreIcon}
                   />
-                );
-              })
-            ) : (
-              <View style={styles.noEventsContainer}>
-                <Text style={[styles.noEventsText, { color: currentTheme.textColor }]}>{t('home.noEventsAvailable')}</Text>
+                </TouchableOpacity>
               </View>
-            )}
-          </ScrollView>
 
-          <View style={styles.invitationContainer}>
-            <Text style={styles.invitationTitle}>{t('home.inviteFriends')}</Text>
-            <Text style={styles.invitationSubtitle}>{t('home.inviteSubtitle')}</Text>
-            <TouchableOpacity style={[styles.button, styles.inviteButton]}>
-              <Text style={styles.buttonText}>{t('home.inviteButton')}</Text>
-            </TouchableOpacity>
-          </View>
+              <FlatList
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                data={trendingEvents}
+                keyExtractor={(item) => item.id.toString()}
+                renderItem={({ item }) => {
+                  const imageSource = item.image_url && SERVER_ROOT_URL
+                      ? { uri: `${SERVER_ROOT_URL}${item.image_url}` }
+                      : require('../img/paster.jpg');
 
-          <View style={styles.otherEventsSection}>
-            <Text style={[styles.sectionTitle, { color: currentTheme.textColor }]}>{t('home.allEventsSectionTitle')}</Text>
-          </View>
-          
-          <View style={styles.otherEventsContainer}>
-            {loading && filteredOtherEvents.length === 0 ? (
-              <ActivityIndicator size="large" color={BootstrapColors.primary} style={styles.centered} />
-            ) : filteredOtherEvents.length > 0 ? (
-              filteredOtherEvents.map((event) => {
-                const imageSource = event.image_url && SERVER_ROOT_URL
-                  ? { uri: `${SERVER_ROOT_URL}${event.image_url}` }
-                  : require('../img/paster2.jpg');
+                    return (
+                      <Evenement
+                        id={item.id}
+                        imageSource={imageSource}
+                        title={item.title}
+                        location={item.location}
+                        event_date={item.start_date}
+                        navigation={navigation}
+                        liked={item.liked}
+                        onLikeToggle={handleLikeToggle}
+                        isLive={
+                          item.start_date && item.end_date
+                            ? new Date(item.start_date) <= new Date() && new Date(item.end_date) >= new Date()
+                            : item.start_date && !item.end_date
+                                ? new Date(item.start_date) <= new Date()
+                                : false
+                        }
+                      />
+                    );
+                }}
+                ListEmptyComponent={() =>
+                  loading && trendingEvents.length === 0 ? (
+                    <ActivityIndicator size="large" color={BootstrapColors.primary} style={styles.centered} />
+                  ) : !loading && trendingEvents.length === 0 ? (
+                    <View style={styles.noEventsContainer}>
+                      <Text style={[styles.noEventsText, { color: currentTheme.textColor }]}>{t('home.noEventsAvailable')}</Text>
+                    </View>
+                  ) : null
+                }
+              />
 
-                return (
-                  <Evenement2
-                    key={event.id}
-                    id={event.id}
-                    imageSource={imageSource}
-                    title={event.title}
-                    location={event.location}
-                    event_date={event.start_date}
-                    navigation={navigation}
-                    liked={event.liked}
-                    onLikeToggle={handleLikeToggle}
-                    isLive={
-                      event.start_date && event.end_date
-                        ? new Date(event.start_date) <= new Date() && new Date(event.end_date) >= new Date()
-                        : event.start_date && !event.end_date
-                            ? new Date(event.start_date) <= new Date()
-                            : false
-                    }
-                  />
-                );
-              })
-            ) : (
+              <View style={styles.invitationContainer}>
+                <Text style={styles.invitationTitle}>{t('home.inviteFriends')}</Text>
+                <Text style={styles.invitationSubtitle}>{t('home.inviteSubtitle')}</Text>
+                <TouchableOpacity style={[styles.button, styles.inviteButton]}>
+                  <Text style={styles.buttonText}>{t('home.inviteButton')}</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.otherEventsSection}>
+                <Text style={[styles.sectionTitle, { color: currentTheme.textColor }]}>{t('home.allEventsSectionTitle')}</Text>
+              </View>
+            </>
+          )}
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={() => (loadingNewEvents ? <ActivityIndicator size="large" color={BootstrapColors.primary} /> : null)}
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          contentContainerStyle={{ paddingBottom: 50 + insets.bottom }}
+          ListEmptyComponent={() =>
+            !loading && filteredOtherEvents.length === 0 ? (
               <View style={styles.noEventsContainer}>
                 <Text style={[styles.noEventsText, { color: currentTheme.textColor }]}>{t('home.noEventsToDisplay')}</Text>
               </View>
-            )}
-          </View>
-
-        </ScrollView> 
+            ) : null
+          }
+        />
       </View>
 
 

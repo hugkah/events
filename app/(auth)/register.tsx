@@ -1,26 +1,36 @@
-import React, { useState, useEffect } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import * as Google from 'expo-auth-session/providers/google';
+import { useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { useContext, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
-  View,
+  ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  Alert,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  Image,
-  StatusBar
+  View
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { auth, db, firebaseApp } from '../../src/utils/mockFirebase';
-import { useRouter } from 'expo-router';
-import * as Google from 'expo-auth-session/providers/google';
-import * as WebBrowser from 'expo-web-browser';
+import { ThemeContext } from '../../src/context/ThemeContext';
+import { lightTheme, darkTheme } from '../../src/constant/theme';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import authService from '../../src/services/authService';
+import { auth } from '../../src/utils/mockFirebase';
+import { showToast } from '../../src/utils/toast';
 
 WebBrowser.maybeCompleteAuthSession();
 
 const RegisterScreen = () => {
+  const { t } = useTranslation();
+  const { theme } = useContext(ThemeContext);
+  const currentTheme = theme === 'light' ? lightTheme : darkTheme;
+
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -31,106 +41,86 @@ const RegisterScreen = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  // State variables for errors
+  const [firstNameError, setFirstNameError] = useState('');
+  const [lastNameError, setLastNameError] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [confirmPasswordError, setConfirmPasswordError] = useState('');
+  const [termsError, setTermsError] = useState('');
+
+  const [passwordStrength, setPasswordStrength] = useState(0); // 0-5 for strength
+
   const router = useRouter();
 
-  const handleRegister = () => {
-    const { firstName, lastName, email, password, confirmPassword } = formData;
-
-    if (!firstName || !lastName || !email || !password || !confirmPassword) {
-      Alert.alert('Champs requis', 'Veuillez remplir tous les champs.');
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      Alert.alert('Erreur', 'Les mots de passe ne correspondent pas.');
-      return;
-    }
-
-    if (!acceptTerms) {
-      Alert.alert('Conditions requises', "Veuillez accepter les conditions d'utilisation.");
-      return;
-    }
-
-    auth.createUserWithEmailAndPassword(email, password)
-      .then(async (userCredential) => {
-        const user = userCredential.user;
-        // await user.updateProfile({
-        //   displayName: `${firstName} ${lastName}`,
-        // });
-
-        // Save user to Firestore
-        await db.collection('users').doc(user.uid).set({
-          firstName,
-          lastName,
-          email: user.email,
-          createdAt: new Date(),
-        });
-        
-        console.log('Compte utilisateur créé et connecté !');
-        Alert.alert('Succès', 'Votre compte a été créé avec succès !');
-        router.push('/login'); 
-      })
-      .catch((error) => {        let errorMessage = "Une erreur est survenue lors de l'inscription.";
-        switch (error.code) {
-          case 'auth/email-already-in-use':
-            errorMessage = 'Cette adresse e-mail est déjà utilisée.';
-            break;
-          case 'auth/invalid-email':
-            errorMessage = 'Cette adresse e-mail est invalide.';
-            break;
-          case 'auth/weak-password':
-            errorMessage = 'Le mot de passe est trop faible. Il doit contenir au moins 6 caractères.';
-            break;
-          default:
-            console.error(error); 
-            break;
-        }
-        Alert.alert("Erreur d'inscription", errorMessage);
-      });
-  };
-
   const [request, response, promptAsync] = Google.useAuthRequest({
+    clientId: 'YOUR_EXPO_CLIENT_ID',
+    webClientId: 'YOUR_WEB_CLIENT_ID',
     androidClientId: 'YOUR_ANDROID_CLIENT_ID',
     iosClientId: 'YOUR_IOS_CLIENT_ID',
-    webClientId: 'YOUR_WEB_CLIENT_ID',
   });
 
   useEffect(() => {
     if (response?.type === 'success') {
       const { authentication } = response;
-      if (authentication?.accessToken) {
-        const credential = firebaseApp.GoogleAuthProvider.credential(authentication.idToken);
-        auth.signInWithCredential(credential)
-          .then(async (userCredential) => {
-            const user = userCredential.user;
-            const names = user.displayName ? user.displayName.split(' ') : [];
-            const firstName = names[0] || '';
-            const lastName = names.slice(1).join(' ') || '';
-
-            await db.collection('users').doc(user.uid).set({
-              firstName,
-              lastName,
-              email: user.email,
-            }, { merge: true });
-
-            Alert.alert('Succès', 'Connecté avec Google !');
-            router.push('/(drawer)/home');
-          })
-          .catch((error) => {
-            console.error("Firebase Google Auth Error: ", error);
-            Alert.alert('Erreur', 'Impossible de se connecter avec Google.');
-          });
-      }
+      handleGoogleSignIn(authentication!.accessToken);
     }
   }, [response]);
 
-  const handleGoogleRegister = async () => {
-    try {
-      await promptAsync();
-    } catch (error) {
-      console.error("Google Sign-In Error: ", error);
-      Alert.alert('Erreur', 'Impossible de démarrer la connexion Google.');
-    }
+  // Validation functions
+  const validateFirstName = (name: string) => {
+    if (!name) return t('auth.register.alerts.firstNameRequired');
+    if (name.length < 2) return t('auth.register.alerts.firstNameTooShort');
+    if (!/^[A-Za-zÀ-ÖØ-öø-ÿ' -]+$/.test(name)) return t('auth.register.alerts.firstNameInvalid');
+    return '';
+  };
+
+  const validateLastName = (name: string) => {
+    if (!name) return t('auth.register.alerts.lastNameRequired');
+    if (name.length < 2) return t('auth.register.alerts.lastNameTooShort');
+    if (!/^[A-Za-zÀ-ÖØ-öø-ÿ' -]+$/.test(name)) return t('auth.register.alerts.lastNameInvalid');
+    return '';
+  };
+
+  const validateEmail = (email: string) => {
+    if (!email) return t('auth.register.alerts.emailRequired');
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) return t('auth.register.alerts.invalidEmail');
+    return '';
+  };
+
+  const checkPasswordStrength = (password: string) => {
+    let strength = 0;
+    if (password.length >= 8) strength++;
+    if (/[A-Z]/.test(password)) strength++;
+    if (/[a-z]/.test(password)) strength++;
+    if (/[0-9]/.test(password)) strength++;
+    if (/[^A-Za-z0-9]/.test(password)) strength++; // Special character
+    return strength;
+  };
+
+  const validatePassword = (password: string) => {
+    if (!password) return t('auth.register.alerts.passwordRequired');
+    if (password.length < 8) return t('auth.register.alerts.passwordTooShort');
+    if (!/[A-Z]/.test(password)) return t('auth.register.alerts.passwordMissingUppercase');
+    if (!/[a-z]/.test(password)) return t('auth.register.alerts.passwordMissingLowercase'); // New translation key needed
+    if (!/[0-9]/.test(password)) return t('auth.register.alerts.passwordMissingNumber');
+    if (!/[^A-Za-z0-9]/.test(password)) return t('auth.register.alerts.passwordMissingSpecial');
+    return '';
+  };
+
+  const validateConfirmPassword = (password: string, confirmPassword: string) => {
+    if (!confirmPassword) return t('auth.register.alerts.confirmPasswordRequired');
+    if (password !== confirmPassword) return t('auth.register.alerts.passwordsMismatch');
+    return '';
+  };
+
+  const validateTerms = (accepted: boolean) => {
+    if (!accepted) return t('auth.register.alerts.termsRequiredMessage');
+    return '';
   };
 
   const updateFormData = (field: keyof typeof formData, value: string) => {
@@ -138,230 +128,380 @@ const RegisterScreen = () => {
       ...prev,
       [field]: value
     }));
+    // Clear errors when user starts typing again and re-evaluate password strength
+    switch (field) {
+      case 'firstName': setFirstNameError(''); break;
+      case 'lastName': setLastNameError(''); break;
+      case 'email': setEmailError(''); break;
+      case 'password':
+        setPasswordError('');
+        setPasswordStrength(checkPasswordStrength(value));
+        break;
+      case 'confirmPassword': setConfirmPasswordError(''); break;
+    }
   };
 
+  const handleGoogleSignIn = async (accessToken: string) => {
+    setGoogleLoading(true);
+    try {
+      const googleCredential = auth.GoogleAuthProvider.credential(
+        response?.type === 'success' ? response.authentication?.idToken : null,
+        accessToken
+      );
+
+      await auth.signInWithCredential(auth, googleCredential);
+      console.log('Connexion Google réussie !');
+      router.replace('/(drawer)/home');
+    } catch (error: any) {
+      console.error('Erreur connexion Google:', error);
+      showToast('error', t('auth.login.alerts.error'), t('auth.login.alerts.googleLoginFail'));
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
+  // Helper functions for password strength indicator
+  const getStrengthColor = (strength: number) => {
+    const { BootstrapColors } = currentTheme;
+    switch (strength) {
+      case 0: return '#ccc';
+      case 1: return BootstrapColors.danger;
+      case 2: return BootstrapColors.warning;
+      case 3: return BootstrapColors.info;
+      case 4: return BootstrapColors.success;
+      case 5: return BootstrapColors.primary;
+      default: return '#ccc';
+    }
+  };
+
+  const getStrengthText = (strength: number) => {
+    switch (strength) {
+      case 0: return t('auth.register.passwordStrength.none');
+      case 1: return t('auth.register.passwordStrength.weak');
+      case 2: return t('auth.register.passwordStrength.fair');
+      case 3: return t('auth.register.passwordStrength.good');
+      case 4: return t('auth.register.passwordStrength.strong');
+      case 5: return t('auth.register.passwordStrength.veryStrong');
+      default: return '';
+    }
+  };
+
+  const handleGoogleLogin = () => {
+    promptAsync();
+  };
+
+  const handleRegister = async () => {
+    // Reset previous errors
+    setFirstNameError('');
+    setLastNameError('');
+    setEmailError('');
+    setPasswordError('');
+    setConfirmPasswordError('');
+    setTermsError('');
+
+    // Perform validation
+    const fNameError = validateFirstName(formData.firstName);
+    const lNameError = validateLastName(formData.lastName);
+    const mailError = validateEmail(formData.email);
+    const pwdError = validatePassword(formData.password);
+    const confirmPwdError = validateConfirmPassword(formData.password, formData.confirmPassword);
+    const termError = validateTerms(acceptTerms);
+
+    // Set errors if any
+    if (fNameError || lNameError || mailError || pwdError || confirmPwdError || termError) {
+      setFirstNameError(fNameError);
+      setLastNameError(lNameError);
+      setEmailError(mailError);
+      setPasswordError(pwdError);
+      setConfirmPasswordError(confirmPwdError);
+      setTermsError(termError);
+      if (termError) {
+        showToast('error', t('common.error'), termError);
+      }
+      return; // Stop submission
+    }
+
+    setLoading(true);
+    try {
+      await authService.register(formData);
+      showToast('success', t('auth.register.alerts.success'), t('auth.register.alerts.accountCreated'));
+      router.push('/(auth)/login');
+    } catch (error: any) {
+      showToast('error', t('auth.register.alerts.error'), error.message || t('auth.register.alerts.registrationFail'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const styles = getStyles(currentTheme);
+
   return (
-    <KeyboardAvoidingView 
+    <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
-      <ScrollView 
-        contentContainerStyle={styles.scrollContainer}
-        showsVerticalScrollIndicator={false}
-      >
-        
+      <StatusBar barStyle={theme === 'light' ? "dark-content" : "light-content"} backgroundColor={currentTheme.backgroundColor} />
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContainer}
+          showsVerticalScrollIndicator={false}
+        >
+
         <View style={styles.header}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.backButton}
             onPress={() => router.back()}
           >
-            <Ionicons name="arrow-back" size={24} color="#007BFF" />
+            <Ionicons name="arrow-back" size={24} color={currentTheme.headerTextColor} />
           </TouchableOpacity>
           <View style={styles.logoContainer}>
-            <Ionicons name="calendar" size={50} color="#007BFF" />
-            <Text style={styles.appName}>EventFlow</Text>
-            <Text style={styles.appTagline}>Rejoignez notre communauté</Text>
+            <Ionicons name="calendar" size={50} color={currentTheme.BootstrapColors.primary} />
+            <Text style={styles.appName}>{t('auth.register.appName')}</Text>
+            <Text style={styles.appTagline}>{t('auth.register.appTagline')}</Text>
           </View>
         </View>
 
         <View style={styles.formContainer}>
-          <Text style={styles.welcomeTitle}>Créer un compte</Text>
-          <Text style={styles.subtitle}>Rejoignez-nous dès aujourd'hui</Text>
+          <Text style={styles.welcomeTitle}>{t('auth.register.welcomeTitle')}</Text>
+          <Text style={styles.subtitle}>{t('auth.register.subtitle')}</Text>
 
           <View style={styles.row}>
-            <View style={[styles.inputContainer, styles.halfInput]}>
+            <View style={[styles.inputContainer, styles.halfInput, firstNameError ? styles.inputError : {}]}>
               <TextInput
                 style={styles.input}
-                placeholder="Prénom"
-                placeholderTextColor="#999"
+                placeholder={t('auth.register.firstNamePlaceholder')}
+                placeholderTextColor={currentTheme.BootstrapColors.secondary}
                 value={formData.firstName}
-                onChangeText={(text) => updateFormData('firstName', text)}
+                onChangeText={(text: string) => updateFormData('firstName', text)}
+                editable={!loading && !googleLoading}
               />
             </View>
             <View style={styles.spacer} />
-            <View style={[styles.inputContainer, styles.halfInput]}>
+            <View style={[styles.inputContainer, styles.halfInput, lastNameError ? styles.inputError : {}]}>
               <TextInput
                 style={styles.input}
-                placeholder="Nom"
-                placeholderTextColor="#999"
+                placeholder={t('auth.register.lastNamePlaceholder')}
+                placeholderTextColor={currentTheme.BootstrapColors.secondary}
                 value={formData.lastName}
-                onChangeText={(text) => updateFormData('lastName', text)}
+                onChangeText={(text: string) => updateFormData('lastName', text)}
+                editable={!loading && !googleLoading}
               />
             </View>
           </View>
+          {(firstNameError || lastNameError) &&
+            <View style={styles.row}>
+              <Text style={[styles.errorText, styles.halfInput]}>{firstNameError}</Text>
+              <View style={styles.spacer} />
+              <Text style={[styles.errorText, styles.halfInput]}>{lastNameError}</Text>
+            </View>
+          }
 
-          <View style={styles.inputContainer}>
-            <Ionicons name="mail-outline" size={20} color="#666" style={styles.inputIcon} />
+          <View style={[styles.inputContainer, emailError ? styles.inputError : {}]}>
+            <Ionicons name="mail-outline" size={20} color={currentTheme.BootstrapColors.secondary} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Adresse e-mail"
-              placeholderTextColor="#999"
+              placeholder={t('auth.register.emailPlaceholder')}
+              placeholderTextColor={currentTheme.BootstrapColors.secondary}
               value={formData.email}
-              onChangeText={(text) => updateFormData('email', text)}
+              onChangeText={(text: string) => updateFormData('email', text)}
               keyboardType="email-address"
               autoCapitalize="none"
+              editable={!loading && !googleLoading}
             />
           </View>
+          {emailError ? <Text style={styles.errorText}>{emailError}</Text> : null}
 
-          <View style={styles.inputContainer}>
-            <Ionicons name="lock-closed-outline" size={20} color="#666" style={styles.inputIcon} />
+
+          <View style={[styles.inputContainer, passwordError ? styles.inputError : {}]}>
+            <Ionicons name="lock-closed-outline" size={20} color={currentTheme.BootstrapColors.secondary} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Mot de passe"
-              placeholderTextColor="#999"
+              placeholder={t('auth.register.passwordPlaceholder')}
+              placeholderTextColor={currentTheme.BootstrapColors.secondary}
               value={formData.password}
-              onChangeText={(text) => updateFormData('password', text)}
+              onChangeText={(text: string) => updateFormData('password', text)}
               secureTextEntry={!showPassword}
+              editable={!loading && !googleLoading}
             />
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.eyeIcon}
               onPress={() => setShowPassword(!showPassword)}
+              disabled={loading || googleLoading}
             >
-              <Ionicons 
-                name={showPassword ? "eye-off-outline" : "eye-outline"} 
-                size={20} 
-                color="#666" 
+              <Ionicons
+                name={showPassword ? "eye-off-outline" : "eye-outline"}
+                size={20}
+                color={currentTheme.BootstrapColors.secondary}
               />
             </TouchableOpacity>
           </View>
+          {passwordError ? <Text style={styles.errorText}>{passwordError}</Text> : null}
+          
+          <View style={styles.strengthIndicatorContainer}>
+            <View style={[styles.strengthBar, { width: `${passwordStrength * 20}%`, backgroundColor: getStrengthColor(passwordStrength)}]} />
+          </View>
+          <Text style={[styles.strengthText, {color: getStrengthColor(passwordStrength)}]}>{getStrengthText(passwordStrength)}</Text>
 
-          <View style={styles.inputContainer}>
-            <Ionicons name="lock-closed-outline" size={20} color="#666" style={styles.inputIcon} />
+          <View style={[styles.inputContainer, confirmPasswordError ? styles.inputError : {}]}>
+            <Ionicons name="lock-closed-outline" size={20} color={currentTheme.BootstrapColors.secondary} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Confirmer le mot de passe"
-              placeholderTextColor="#999"
+              placeholder={t('auth.register.confirmPasswordPlaceholder')}
+              placeholderTextColor={currentTheme.BootstrapColors.secondary}
               value={formData.confirmPassword}
-              onChangeText={(text) => updateFormData('confirmPassword', text)}
+              onChangeText={(text: string) => updateFormData('confirmPassword', text)}
               secureTextEntry={!showConfirmPassword}
+              editable={!loading && !googleLoading}
             />
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.eyeIcon}
               onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+              disabled={loading || googleLoading}
             >
-              <Ionicons 
-                name={showConfirmPassword ? "eye-off-outline" : "eye-outline"} 
-                size={20} 
-                color="#666" 
+              <Ionicons
+                name={showConfirmPassword ? "eye-off-outline" : "eye-outline"}
+                size={20}
+                color={currentTheme.BootstrapColors.secondary}
               />
             </TouchableOpacity>
           </View>
+          {confirmPasswordError ? <Text style={styles.errorText}>{confirmPasswordError}</Text> : null}
+
 
           <View style={styles.termsContainer}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.termsCheckboxContainer}
-              onPress={() => setAcceptTerms(!acceptTerms)}
+              onPress={() => {
+                setAcceptTerms(!acceptTerms);
+                if (termsError) setTermsError('');
+              }}
+              disabled={loading || googleLoading}
             >
-              <View style={[styles.checkbox, acceptTerms && styles.checkboxChecked]}>
-                {acceptTerms && <Ionicons name="checkmark" size={14} color="#fff" />}
+              <View style={[styles.checkbox, acceptTerms && styles.checkboxChecked, termsError ? styles.inputError : {}]}>
+                {acceptTerms && <Ionicons name="checkmark" size={14} color={currentTheme.BootstrapColors.light} />}
               </View>
               <Text style={styles.termsText}>
-                J'accepte les {' '}
-                <Text style={styles.termsLink}>conditions d'utilisation</Text>
-                {' '}
-                et la {' '}
-                <Text style={styles.termsLink}>politique de confidentialité</Text>
+                {t('auth.register.termsPrefix')}
+                <Text style={styles.termsLink} onPress={() => WebBrowser.openBrowserAsync('https://example.com/terms')}>{t('auth.register.termsLink')}</Text>
+                {t('auth.register.termsMiddle')}
+                <Text style={styles.termsLink} onPress={() => WebBrowser.openBrowserAsync('https://example.com/privacy')}>{t('auth.register.privacyLink')}</Text>
               </Text>
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity style={styles.registerButton} onPress={handleRegister}>
-            <Text style={styles.registerButtonText}>Créer mon compte</Text>
-            <Ionicons name="person-add" size={20} color="#fff" />
+          <TouchableOpacity
+            style={[styles.registerButton, (loading || googleLoading) && styles.disabled]}
+            onPress={handleRegister}
+            disabled={loading || googleLoading}
+          >
+            {loading ? (
+              <ActivityIndicator size="small" color={currentTheme.BootstrapColors.light} />
+            ) : (
+              <>
+                <Text style={styles.registerButtonText}>{t('auth.register.registerButton')}</Text>
+                <Ionicons name="person-add" size={20} color={currentTheme.BootstrapColors.light} />
+              </>
+            )}
           </TouchableOpacity>
 
           <View style={styles.separator}>
             <View style={styles.separatorLine} />
-            <Text style={styles.separatorText}>Ou s'inscrire avec</Text>
+            <Text style={styles.separatorText}>{t('auth.register.orRegisterWith')}</Text>
             <View style={styles.separatorLine} />
           </View>
 
-          <TouchableOpacity style={styles.googleButton} onPress={handleGoogleRegister}>
-            <Image 
-              source={{ uri: 'https://cdn-icons-png.flaticon.com/512/2991/2991148.png' }} 
-              style={styles.googleIcon} 
-            />
-            <Text style={styles.googleButtonText}>S'inscrire avec Google</Text>
+          <TouchableOpacity
+            style={[styles.googleButton, (loading || googleLoading) && styles.disabled]}
+            onPress={handleGoogleLogin}
+            disabled={loading || googleLoading}
+          >
+            {googleLoading ? (
+              <ActivityIndicator size="small" color={currentTheme.BootstrapColors.secondary} />
+            ) : (
+              <>
+                <Image
+                  source={{ uri: 'https://cdn-icons-png.flaticon.com/512/2991/2991148.png' }}
+                  style={styles.googleIcon}
+                />
+                <Text style={styles.googleButtonText}>{t('auth.login.googleLoginButton')}</Text>
+              </>
+            )}
           </TouchableOpacity>
 
           <View style={styles.loginContainer}>
-            <Text style={styles.loginText}>Déjà un compte ? </Text>
-            <TouchableOpacity onPress={() => router.push('/login')}>
-              <Text style={styles.loginLink}>Se connecter</Text>
+            <Text style={styles.loginText}>{t('auth.register.alreadyAccount')}</Text>
+            <TouchableOpacity onPress={() => router.push('/(auth)/login')} disabled={loading || googleLoading}>
+              <Text style={[styles.loginLink, (loading || googleLoading) && styles.disabledText]}>{t('auth.register.loginLink')}</Text>
             </TouchableOpacity>
           </View>
         </View>
       </ScrollView>
+    </SafeAreaView>
     </KeyboardAvoidingView>
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (theme: typeof lightTheme) => StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: theme.backgroundColor,
+  },
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
   },
   scrollContainer: {
     flexGrow: 1,
   },
   header: {
     alignItems: 'center',
-    paddingTop: 50,
-    paddingBottom: 30,
-    backgroundColor: '#fff',
+    paddingTop: 30,
+    paddingBottom: 20,
+    backgroundColor: theme.cardBackground,
     borderBottomLeftRadius: 30,
     borderBottomRightRadius: 30,
     ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 8,
-      },
-      android: {
-        elevation: 4,
-      },
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 8 },
+      android: { elevation: 4 },
     }),
   },
   backButton: {
     position: 'absolute',
     left: 20,
-    top: 50,
+    top: 30,
     padding: 8,
   },
   logoContainer: {
     alignItems: 'center',
-    marginTop: 10,
+    marginTop: 5,
   },
   appName: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: 'bold',
-    color: '#007BFF',
-    marginTop: 8,
+    color: theme.BootstrapColors.primary,
+    marginTop: 4,
   },
   appTagline: {
     fontSize: 14,
-    color: '#666',
-    marginTop: 4,
+    color: theme.textColor,
+    marginTop: 2,
     fontStyle: 'italic',
   },
   formContainer: {
     flex: 1,
     paddingHorizontal: 25,
-    paddingTop: 30,
+    paddingTop: 15,
   },
   welcomeTitle: {
-    fontSize: 26,
+    fontSize: 22,
     fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 8,
+    color: theme.textColor,
+    marginBottom: 5,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 16,
-    color: '#666',
-    marginBottom: 25,
+    fontSize: 14,
+    color: theme.textColor,
+    marginBottom: 15,
     textAlign: 'center',
   },
   row: {
@@ -377,12 +517,12 @@ const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: theme.cardBackground,
     borderRadius: 12,
-    marginBottom: 15,
     paddingHorizontal: 15,
     borderWidth: 1,
-    borderColor: '#e1e5e9',
+    borderColor: theme.borderColor,
+    marginBottom: 5,
     ...Platform.select({
       ios: {
         shadowColor: '#000',
@@ -395,17 +535,42 @@ const styles = StyleSheet.create({
       },
     }),
   },
+  inputError: {
+    borderColor: theme.BootstrapColors.danger,
+  },
+  errorText: {
+    color: theme.BootstrapColors.danger,
+    fontSize: 12,
+    paddingLeft: 5,
+    marginBottom: 10,
+  },
   inputIcon: {
     marginRight: 10,
   },
   input: {
     flex: 1,
-    height: 50,
+    height: 45,
     fontSize: 16,
-    color: '#333',
+    color: theme.textColor,
   },
   eyeIcon: {
     padding: 5,
+  },
+  strengthIndicatorContainer: {
+    height: 4,
+    backgroundColor: theme.borderColor,
+    borderRadius: 2,
+    marginTop: 4,
+    marginBottom: 4,
+  },
+  strengthBar: {
+    height: '100%',
+    borderRadius: 2,
+  },
+  strengthText: {
+    fontSize: 12,
+    textAlign: 'right',
+    marginBottom: 10,
   },
   termsContainer: {
     marginBottom: 20,
@@ -418,7 +583,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderWidth: 2,
-    borderColor: '#007BFF',
+    borderColor: theme.BootstrapColors.primary,
     borderRadius: 4,
     marginRight: 10,
     justifyContent: 'center',
@@ -426,29 +591,29 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   checkboxChecked: {
-    backgroundColor: '#007BFF',
+    backgroundColor: theme.BootstrapColors.primary,
   },
   termsText: {
     flex: 1,
     fontSize: 14,
-    color: '#666',
+    color: theme.textColor,
     lineHeight: 20,
   },
   termsLink: {
-    color: '#007BFF',
+    color: theme.BootstrapColors.primary,
     fontWeight: '500',
   },
   registerButton: {
-    backgroundColor: '#007BFF',
+    backgroundColor: theme.BootstrapColors.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    height: 55,
+    height: 50,
     borderRadius: 12,
     marginBottom: 20,
     ...Platform.select({
       ios: {
-        shadowColor: '#007BFF',
+        shadowColor: theme.BootstrapColors.primary,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 8,
@@ -459,7 +624,7 @@ const styles = StyleSheet.create({
     }),
   },
   registerButtonText: {
-    color: '#fff',
+    color: theme.BootstrapColors.light,
     fontSize: 18,
     fontWeight: 'bold',
     marginRight: 8,
@@ -472,23 +637,44 @@ const styles = StyleSheet.create({
   separatorLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#e1e5e9',
+    backgroundColor: theme.borderColor,
   },
   separatorText: {
     marginHorizontal: 15,
-    color: '#666',
+    color: theme.textColor,
     fontSize: 14,
+  },
+  loginContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 30,
+  },
+  loginText: {
+    fontSize: 14,
+    color: theme.textColor,
+  },
+  loginLink: {
+    fontSize: 14,
+    color: theme.BootstrapColors.primary,
+    fontWeight: 'bold',
+  },
+  disabled: {
+    opacity: 0.7,
+  },
+  disabledText: {
+    opacity: 0.7,
   },
   googleButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fff',
-    height: 55,
+    backgroundColor: theme.cardBackground,
+    height: 50,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#e1e5e9',
-    marginBottom: 25,
+    borderColor: theme.borderColor,
+    marginBottom: 30,
     ...Platform.select({
       ios: {
         shadowColor: '#000',
@@ -507,24 +693,9 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   googleButtonText: {
-    color: '#333',
+    color: theme.textColor,
     fontSize: 16,
     fontWeight: '500',
-  },
-  loginContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 30,
-  },
-  loginText: {
-    fontSize: 14,
-    color: '#666',
-  },
-  loginLink: {
-    fontSize: 14,
-    color: '#007BFF',
-    fontWeight: 'bold',
   },
 });
 

@@ -1,3 +1,3 @@
-import HomeScreen from '../../src/view/HomeScreen';
+import MainStack from '../../src/navigation/MainStack';
 
-export default HomeScreen;
+export default MainStack;

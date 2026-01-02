@@ -9,10 +9,13 @@ const {
   getMyEvents, // Import getMyEvents
   authorizeUserForEvent,
   deauthorizeUserFromEvent,
-  getScannableEvents
+  getScannableEvents,
+  getEventStatistics // Import getEventStatistics
 } = require('../controllers/eventController');
 const { protect } = require('../middleware/authMiddleware');
 const upload = require('../middleware/uploadMiddleware');
+
+const { optionalAuth } = require('../middleware/optionalAuthMiddleware');
 
 router.route('/scannable')
     .get(protect, getScannableEvents);
@@ -21,8 +24,11 @@ router.route('/my')
   .get(protect, getMyEvents);
 
 router.route('/')
-  .get(getEvents)
+  .get(optionalAuth, getEvents)
   .post(protect, upload.single('image'), createEvent);
+
+router.route('/:id/statistics') // New route for event statistics
+  .get(protect, getEventStatistics);
 
 router.route('/:id')
   .get(getEventById)

@@ -1,34 +1,37 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Icon } from '@rneui/base';
 import React, { useContext } from 'react';
-import { StatusBar, View, StyleSheet, Text, TextInput, TouchableOpacity } from 'react-native';
-import { BootstrapColors } from '../constant/couleur'
-import { Icon } from '@rneui/base'
-import { useNavigation } from '@react-navigation/native';
-import { DrawerActions } from '@react-navigation/native';
+import { StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BootstrapColors } from '../constant/couleur';
+// Removed: import { useNavigation } from '@react-navigation/native';
+// Removed: import { DrawerActions } from '@react-navigation/native';
+import { darkTheme, lightTheme } from '../constant/theme';
 import { ThemeContext } from '../context/ThemeContext';
-import { lightTheme, darkTheme } from '../constant/theme';
 
 interface Props {
-    open: () => void;
+    onFilterPress?: () => void;
     onNotificationPress?: () => void;
-    notificationCount?: number; // Add this prop
+    notificationCount?: number;
+    onMenuPress?: () => void; // Add this prop
+    searchKeyword?: string; // New prop for search input value
+    onSearchChange?: (text: string) => void; // New prop for search input handler
 }
 
 const Head: React.FC<Props> = (props) => {
     const { theme } = useContext(ThemeContext);
     const currentTheme = theme === 'light' ? lightTheme : darkTheme;
-    const Navigation = useNavigation();
+    const insets = useSafeAreaInsets();
 
    return(
-    <View style={[styles.contenair, { backgroundColor: currentTheme.headerColor }]} >
-        <StatusBar backgroundColor={currentTheme.headerColor} />
-        <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:15,marginBottom:10}}>
-          <Icon
+    <View style={[styles.contenair, { backgroundColor: currentTheme.headerColor, paddingTop: insets.top }]} >
+        <StatusBar backgroundColor={currentTheme.headerColor} barStyle={theme === 'light' ? 'dark-content' : 'light-content'} />
+        <View style={{flexDirection:'row',justifyContent:'space-between', paddingHorizontal: 15, alignItems: 'center'}}>
+          <MaterialCommunityIcons
               name="menu"
-              containerStyle={{marginTop:10}}
               color={currentTheme.headerTextColor}
               size={30}
-              type="material-community"
-              onPress={() => {Navigation.dispatch(DrawerActions.openDrawer())}}
+              onPress={props.onMenuPress} // Use the new prop
             />
              <View>
                 <Icon
@@ -39,9 +42,9 @@ const Head: React.FC<Props> = (props) => {
                 type="material-community"
                 onPress={props.onNotificationPress}
                 />
-                {props.notificationCount && props.notificationCount > 0 && (
+                {props.notificationCount !== undefined && props.notificationCount !== null && props.notificationCount > 0 && (
                     <View style={styles.badge}>
-                        <Text style={styles.badgeText}>{props.notificationCount}</Text>
+                        <Text style={styles.badgeText}>{String(props.notificationCount)}</Text>
                     </View>
                 )}
             </View>
@@ -49,18 +52,21 @@ const Head: React.FC<Props> = (props) => {
         <Text style={[styles.titre, { color: currentTheme.headerTextColor }]}>Trouver les</Text>
         <Text style={[styles.titre, { color: currentTheme.headerTextColor }]}>événements à la mode</Text>
 
-         <View style={{flexDirection:'row',width:'100%'}}> 
-            <View style={ styles.search}>
-                <Icon name="search" size={20} color="#555" style={{ marginRight: 10}}  />
+         <View style={{flexDirection:'row',width:'100%', alignItems: 'center', paddingHorizontal: 15, marginTop: 10}}> 
+            <View style={[ styles.search, { backgroundColor: currentTheme.backgroundColor, flex: 1, marginRight: 10 }]}>
+                <Icon name="search" size={20} color={currentTheme.textColor} style={{ marginRight: 10, opacity: 0.7}}  />
                 <TextInput
-                    style={styles.inputSearch}
+                    style={[styles.inputSearch, { color: currentTheme.textColor }]}
                     placeholder="Rechercher..."
+                    placeholderTextColor={theme === 'light' ? '#999' : '#777'}
+                    value={props.searchKeyword} // Bind value
+                    onChangeText={props.onSearchChange} // Bind change handler
                 />
             </View>
 
-            <TouchableOpacity onPress={()=>{props.open()}} style={{backgroundColor:BootstrapColors.primary,width:'30%',borderRadius:50,alignItems:'center',justifyContent:'center',left:-50,marginTop:10}} >
-                <View style={{flexDirection:'row'}}>
-                    <Icon name="filter-list" size={20} color="#555" style={{ backgroundColor:BootstrapColors.primary, borderRadius:50,marginRight:5 }}   />
+            <TouchableOpacity onPress={props.onFilterPress} style={{backgroundColor:BootstrapColors.primary, borderRadius:50,alignItems:'center',justifyContent:'center', paddingVertical: 10, paddingHorizontal: 20 }} >
+                <View style={{flexDirection:'row', alignItems: 'center',paddingHorizontal:5}}>
+                    <Icon name="filter-list" size={20} color={BootstrapColors.light} style={{ marginRight:5 }}   />
                     <Text style={{color:BootstrapColors.light}}>Filtre</Text>
                 </View>
             </TouchableOpacity>
@@ -71,29 +77,32 @@ const Head: React.FC<Props> = (props) => {
 
 const styles= StyleSheet.create({
     contenair:{
-        height: '25%',
+        height: '30%', // Increased height
         backgroundColor:BootstrapColors.info,
         borderBottomLeftRadius: 50,
         borderBottomRightRadius:50,
-        padding:10
+        paddingBottom: 20 // Added padding to the bottom
     },
     titre:{
         fontSize:16,
         fontWeight: '900', 
         color: BootstrapColors.black ,
+        paddingHorizontal: 15,
     },
     inputSearch:{
         flex: 1, 
-        height: 10,
+        height: 35, // Adjusted height to prevent text from being cut off
         borderColor: 'gray',
         borderLeftWidth: 1,
-        paddingLeft: 10 
+        paddingLeft: 8,
+        textAlignVertical: 'center' // Ensures text is vertically centered on Android
     },   
     search:{
-        marginTop:10,
+        marginTop:14,
         flexDirection: 'row',
         alignItems: 'center',
-        padding: 10,
+        paddingVertical: 2, // Reduced vertical padding
+        paddingHorizontal: 10, // Kept horizontal padding
         backgroundColor:BootstrapColors.light,
         borderRadius:50,
         width:'83%'

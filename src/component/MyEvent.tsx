@@ -4,12 +4,10 @@ import { BootstrapColors } from '../constant/couleur';
 import { Icon } from '@rneui/base';
 import { stylesApp } from '../style/style';
 import { Image } from 'expo-image';
-import { doc, deleteDoc } from 'firebase/firestore';
-import { db } from '../firebase/firebaseConfig';
 
 const { width } = Dimensions.get('window');
 
-const MyEvent = ({ id, image, nom, adresse, date, navigation }) => {
+const MyEvent = ({ id, image, title, adresse, date, navigation, onDelete }) => {
   const adresseAbrege = adresse ? adresse.substring(0, 25) : '';
   const dateParts = date ? date.split(' ') : [];
   const jour = dateParts.length > 0 ? dateParts[0] : '';
@@ -28,18 +26,10 @@ const MyEvent = ({ id, image, nom, adresse, date, navigation }) => {
           text: "Annuler",
           style: "cancel"
         },
-        { 
-          text: "Supprimer", 
-          onPress: async () => {
-            try {
-              await deleteDoc(doc(db, "events", id));
-              Alert.alert("Succès", "L'événement a été supprimé.");
-            } catch (error) {
-              console.error("Error deleting document: ", error);
-              Alert.alert("Erreur", "Une erreur est survenue lors de la suppression de l'événement.");
-            }
-          },
-          style: 'destructive' 
+        {
+          text: "Supprimer",
+          onPress: () => onDelete(id), // Call the onDelete prop with the event ID
+          style: 'destructive'
         }
       ]
     );
@@ -71,7 +61,7 @@ const MyEvent = ({ id, image, nom, adresse, date, navigation }) => {
             />
             <Text style={styles.adresse}>{adresseAbrege}</Text>
           </View>
-          <Text style={styles.nom} numberOfLines={2}>{nom}</Text>
+          <Text style={styles.nom} numberOfLines={2}>{title}</Text>
         </View>
 
         {/* Boutons d'action */}
@@ -122,7 +112,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 12,
     left: 12,
-    backgroundColor: BootstrapColors.white,
+    backgroundColor: BootstrapColors.light,
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 8,
@@ -189,7 +179,7 @@ const styles = StyleSheet.create({
     backgroundColor: BootstrapColors.danger,
   },
   buttonText: {
-    color: BootstrapColors.white,
+    color: BootstrapColors.light,
     fontSize: 14,
     fontWeight: '600',
   },

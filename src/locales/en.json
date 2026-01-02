@@ -1,167 +1,176 @@
 {
-    "common":  {
-                   "cancel":  "Cancel",
-                   "ok":  "OK",
-                   "information":  "Information",
-                   "error":  "Error",
-                   "errorPrefix":  "Error: ",
-                   "retry":  "Retry",
-                   "defaultCurrencySymbol":  "$",
-                   "invite":  "INVITE"
-               },
-    "settings":  {
-                     "headerTitle":  "Settings",
-                     "sections":  {
-                                      "account":  "Account",
-                                      "notifications":  "Notifications",
-                                      "appearance":  "Appearance",
-                                      "general":  "General",
-                                      "support":  "Support",
-                                      "about":  "About",
-                                      "developer":  "Developer"
-                                  },
-                     "item":  {
-                                  "profileTitle":  "Profile",
-                                  "profileSubtitle":  "Manage your public profile",
-                                  "logoutTitle":  "Logout",
-                                  "loginTitle":  "Login",
-                                  "pushNotifications":  "Push Notifications",
-                                  "emailNotifications":  "Email Notifications",
-                                  "darkMode":  "Dark Mode",
-                                  "language":  "Language",
-                                  "storage":  "Storage",
-                                  "helpCenter":  "Help Center",
-                                  "dataMode":  "Data Mode",
-                                  "clearCache":  "Clear Cache",
-                                  "contactSupport":  "Contact Support",
-                                  "rateApp":  "Rate App",
-                                  "aboutTitle":  "About",
-                                  "version":  "Version {{version}}",
-                                  "privacyPolicy":  "Privacy Policy",
-                                  "termsOfService":  "Terms of Service",
-                                  "devTools":  "Developer Tools"
-                              },
-                     "alerts":  {
-                                    "permissionRequiredTitle":  "Permission Required",
-                                    "notificationsRequiredMessage":  "Notifications are required to receive important updates.",
-                                    "selectLanguageMessage":  "Select your preferred language",
-                                    "logoutTitle":  "Logout",
-                                    "logoutMessage":  "Are you sure you want to log out?",
-                                    "logoutButton":  "Logout",
-                                    "clearCacheMessage":  "This action will delete temporary data. Do you want to continue?",
-                                    "clearCacheConfirmButton":  "Clear",
-                                    "successTitle":  "Success",
-                                    "cacheClearedSuccess":  "Cache cleared successfully",
-                                    "featureComingSoon":  "Feature coming soon"
-                                },
-                     "languages":  {
-                                       "fr":  "Français",
-                                       "en":  "English",
-                                       "es":  "Español"
-                                   },
-                     "footer":  {
-                                    "appVersion":  "EventApp v{{version}}",
-                                    "copyright":  "© 2024 EventApp. All rights reserved."
-                                }
-                 },
-    "about":  {
-                  "headerTitle":  "About App",
-                  "appName":  "EventApp",
-                  "version":  "Version {{version}}",
-                  "appDescription":  "EventApp is an application that helps you find and create events.",
-                  "copyright":  "© {{year}} {{appName}}. All rights reserved."
-              },
-    "eventForm":  {
-                      "header":  {
-                                     "edit":  "Edit Event",
-                                     "create":  "Create Event"
-                                 },
-                      "imageSectionTitle":  "Event Image",
-                      "changeImage":  "Change",
-                      "addImage":  "Add Image",
-                      "sectionTitle": {
-                          "basicInfo": "Basic Information",
-                          "dateLocation": "Date and Location"
-                      },
-                      "label": {
-                          "eventTitle": "Event Title",
-                          "description": "Description",
-                          "startDate": "Start Date",
-                          "startTime": "Start Time",
-                          "endDate": "End Date",
-                          "endTime": "End Time",
-                          "location": "Location"
-                      },
-                      "titlePlaceholder": "Your event name",
-                      "descriptionPlaceholder": "Describe your event in detail...",
-                      "paymentSectionTitle":  "Payment Settings",
-                      "acceptedPaymentsLabel":  "Accepted Payment Methods",
-                      "ticketCategoriesSectionTitle":  "Ticket Categories",
-                      "addCategory":  "Add",
-                      "cancelButton":  "Cancel",
-                      "updateButton":  "Update",
-                      "createButton":  "Create",
-                      "atTime":  "at",
-                      "unknownDate":  "unknown date",
-                      "alerts":  {
-                                     "invalidDate":  "Invalid Date",
-                                     "startDatePast":  "The start date cannot be in the past.",
-                                     "startDatePastEdit":  "The start date cannot be before the event creation date.",
-                                     "endDateBeforeStart":  "The end date must be after the start date.",
-                                     "permissionRequired":  "Permission Required",
-                                     "galleryPermission":  "Please allow access to the gallery to select an image.",
-                                     "imageSelectionError":  "Unable to select an image",
-                                     "loadEventError":  "Unable to load event data.",
-                                     "atLeastOneCategory":  "At least one ticket category is required",
-                                     "requiredFields":  "Please fill in the required fields (title and location)",
-                                     "selectCategory":  "Please select a category for the event",
-                                     "success":  "Success",
-                                     "eventSuccess":  "Event {{action}} successfully",
-                                     "eventError":  "Error while {{action}} the event",
-                                     "unauthorizedTitle":  "Unauthorized Access",
-                                     "unauthorizedMessage":  "You cannot modify an event you did not create.",
-                                     "permissionRequiredTitle":  "Permission Required",
-                                     "permissionRequiredMessage":  "Sorry, we need permission to access your gallery to select an image.",
-                                     "error":  "Error",
-                                     "successMessage":  "Your event has been {{action}} successfully!",
-                                     "created":  "created",
-                                     "modified":  "modified",
-                                     "fillRequiredFields":  "Please fill all required fields (*)",
-                                     "invalidPhoneNumber":  "Please enter a valid phone number",
-                                     "ticketCategoryName":  "Please fill in the name of all ticket categories",
-                                     "ticketQuantity":  "Available quantity must be greater than 0",
-                                     "notLoggedIn":  "You must be logged in to create an event.",
-                                     "atLeastOneTicketCategoryRequired":  "At least one ticket category is required",
-                                     "changeModelTitle":  "Change Model",
-                                     "changeModelMessage":  "This will replace the current name, description, and benefits of this category. Do you want to continue?",
-                                     "atLeastOnePaymentMethodRequired":  "Please select at least one payment method",
-                                     "mobileMoneyPhoneNumberRequired":  "Please enter the phone number for Mobile Money",
-                                     "bankTransferFieldsRequired":  "Please fill in all fields for bank transfer",
-                                     "creditCardFieldsRequired":  "Please fill in all fields for credit card",
-                                     "eventSaveErrorMessage":  "An error occurred while {{action}} the event.",
-                                     "featureComingSoon":  "Feature coming soon",
-                                     "confirmButton":  "Confirm"
-                                 },
-                      "headerTitleCreate":  "Create an Event",
-                      "headerTitleEdit":  "Edit an Event",
-                      "clear":  "Clear",
-                      "eventImage":  "Event Image",
-                      "change":  "Change",
-                      "recommended":  "Recommended: 16:9",
-                      "basicInfo":  "Basic Information",
-                      "eventTitle":  "Event Title",
-                      "eventTitlePlaceholder":  "Give your event an engaging title...",
-                      "description":  "Description",
-                      "dateAndLocation":  "Date and Location",
-                      "date":  "Date",
-                      "time":  "Time",
-                      "location":  "Location",
-                      "locationPlaceholder":  "Where is the event taking place?",
-                      "locationHelper":  "Use the map to select the exact location",
-                      "locationSelected":  "Location selected on map",
-                      "eventCategory":  "Event Category",
-                      "categoryPlaceholder":  "Select a category",
-                      "paymentSettingsSectionTitle":  "Payment Settings",
+  "common": {
+    "cancel": "Cancel",
+    "ok": "OK",
+    "information": "Information",
+    "error": "Error",
+    "errorPrefix": "Error: ",
+    "retry": "Retry",
+    "defaultCurrencySymbol": "$",
+    "invite": "INVITE",
+    "delete": "Delete"
+  },
+  "settings": {
+    "headerTitle": "Settings",
+    "sections": {
+      "account": "Account",
+      "notifications": "Notifications",
+      "appearance": "Appearance",
+      "general": "General",
+      "support": "Support",
+      "about": "About",
+      "developer": "Developer"
+    },
+    "item": {
+      "profileTitle": "Profile",
+      "profileSubtitle": "Manage your public profile",
+      "logoutTitle": "Logout",
+      "loginTitle": "Login",
+      "pushNotifications": "Push Notifications",
+      "emailNotifications": "Email Notifications",
+      "darkMode": "Dark Mode",
+      "language": "Language",
+      "storage": "Storage",
+      "helpCenter": "Help Center",
+      "dataMode": "Data Mode",
+      "clearCache": "Clear Cache",
+      "contactSupport": "Contact Support",
+      "rateApp": "Rate App",
+      "aboutTitle": "About",
+      "version": "Version {{version}}",
+      "privacyPolicy": "Privacy Policy",
+      "termsOfService": "Terms of Service",
+      "devTools": "Developer Tools"
+    },
+    "alerts": {
+      "permissionRequiredTitle": "Permission Required",
+      "notificationsRequiredMessage": "Notifications are required to receive important updates.",
+      "selectLanguageMessage": "Select your preferred language",
+      "logoutTitle": "Logout",
+      "logoutMessage": "Are you sure you want to log out?",
+      "logoutButton": "Logout",
+      "clearCacheMessage": "This action will delete temporary data. Do you want to continue?",
+      "clearCacheConfirmButton": "Clear",
+      "successTitle": "Success",
+      "cacheClearedSuccess": "Cache cleared successfully",
+      "featureComingSoon": "Feature coming soon",
+      "warningTitle": "Warning",
+      "errorTitle": "Error",
+      "languageUpdatedSuccess": "Language updated successfully!",
+      "loginToSaveLanguage": "Please log in to save your language preference to your account.",
+      "languageUpdateError": "Failed to update language preference."
+    },
+    "languages": {
+      "fr": "Français",
+      "en": "English",
+      "es": "Español"
+    },
+    "footer": {
+      "appVersion": "EventApp v{{version}}",
+      "copyright": "© 2024 EventApp. All rights reserved."
+    }
+  },
+  "about": {
+    "headerTitle": "About App",
+    "appName": "EventApp",
+    "version": "Version {{version}}",
+    "appDescription": "EventApp is an application that helps you find and create events.",
+    "copyright": "© {{year}} {{appName}}. All rights reserved."
+  },
+  "eventForm": {
+    "header": {
+      "edit": "Edit Event",
+      "create": "Create Event"
+    },
+    "imageSectionTitle": "Event Image",
+    "changeImage": "Change",
+    "addImage": "Add Image",
+    "sectionTitle": {
+      "basicInfo": "Basic Information",
+      "dateLocation": "Date and Location"
+    },
+    "label": {
+      "eventTitle": "Event Title",
+      "description": "Description",
+      "startDate": "Start Date",
+      "startTime": "Start Time",
+      "endDate": "End Date",
+      "endTime": "End Time",
+      "location": "Location"
+    },
+    "titlePlaceholder": "Your event name",
+    "descriptionPlaceholder": "Describe your event in detail...",
+    "paymentSectionTitle": "Payment Settings",
+    "acceptedPaymentsLabel": "Accepted Payment Methods",
+    "ticketCategoriesSectionTitle": "Ticket Categories",
+    "addCategory": "Add",
+    "cancelButton": "Cancel",
+    "updateButton": "Update",
+    "createButton": "Create",
+    "atTime": "at",
+    "unknownDate": "unknown date",
+    "alerts": {
+      "invalidDate": "Invalid Date",
+      "startDatePast": "The start date cannot be in the past.",
+      "startDatePastEdit": "The start date cannot be before the event creation date.",
+      "endDateBeforeStart": "The end date must be after the start date.",
+      "permissionRequired": "Permission Required",
+      "galleryPermission": "Please allow access to the gallery to select an image.",
+      "imageSelectionError": "Unable to select an image",
+      "loadEventError": "Unable to load event data.",
+      "atLeastOneCategory": "At least one ticket category is required",
+      "requiredFields": "Please fill in the required fields (title and location)",
+      "selectCategory": "Please select a category for the event",
+      "success": "Success",
+      "eventSuccess": "Event {{action}} successfully",
+      "eventError": "Error while {{action}} the event",
+      "unauthorizedTitle": "Unauthorized Access",
+      "unauthorizedMessage": "You cannot modify an event you did not create.",
+      "permissionRequiredTitle": "Permission Required",
+      "permissionRequiredMessage": "Sorry, we need permission to access your gallery to select an image.",
+      "error": "Error",
+      "successMessage": "Your event has been {{action}} successfully!",
+      "created": "created",
+      "modified": "modified",
+      "fillRequiredFields": "Please fill all required fields (*)",
+      "invalidPhoneNumber": "Please enter a valid phone number",
+      "ticketCategoryName": "Please fill in the name of all ticket categories",
+      "ticketQuantity": "Available quantity must be greater than 0",
+      "notLoggedIn": "You must be logged in to create an event.",
+      "atLeastOneTicketCategoryRequired": "At least one ticket category is required",
+      "changeModelTitle": "Change Model",
+      "changeModelMessage": "This will replace the current name, description, and benefits of this category. Do you want to continue?",
+      "atLeastOnePaymentMethodRequired": "Please select at least one payment method",
+      "mobileMoneyPhoneNumberRequired": "Please enter the phone number for Mobile Money",
+      "bankTransferFieldsRequired": "Please fill in all fields for bank transfer",
+      "creditCardFieldsRequired": "Please fill in all fields for credit card",
+      "eventSaveErrorMessage": "An error occurred while {{action}} the event.",
+      "featureComingSoon": "Feature coming soon",
+      "confirmButton": "Confirm",
+      "invalidPrice": "Invalid Price",
+      "priceGreaterThanZero": "Price must be greater than 0.",
+      "allTicketPricesGreaterThanZero": "All ticket prices must be greater than 0 if payment methods are selected."
+    },
+    "headerTitleCreate": "Create an Event",
+    "headerTitleEdit": "Edit an Event",
+    "clear": "Clear",
+    "eventImage": "Event Image",
+    "change": "Change",
+    "recommended": "Recommended: 16:9",
+    "basicInfo": "Basic Information",
+    "eventTitle": "Event Title",
+    "eventTitlePlaceholder": "Give your event an engaging title...",
+    "description": "Description",
+    "dateAndLocation": "Date and Location",
+    "date": "Date",
+    "time": "Time",
+    "location": "Location",
+    "locationPlaceholder": "Where is the event taking place?",
+    "locationHelper": "Use the map to select the exact location",
+    "locationSelected": "Location selected on map",
+    "eventCategory": "Event Category",
+    "categoryPlaceholder": "Select a category",
+    "paymentSettingsSectionTitle": "Payment Settings",
     "categories": {
       "electronic": {
         "name": "Electronics",
@@ -196,743 +205,832 @@
         "description": "Toys, games, and entertainment items."
       }
     },
-                      "currencies":  {
-                                         "XOF":  "CFA Franc (XOF)",
-                                         "EUR":  "Euro (EUR)",
-                                         "USD":  "US Dollar (USD)",
-                                         "CAD":  "Canadian Dollar (CAD)"
-                                     },
-                      "mobileOperators":  {
-                                              "mtn":  "MTN Mobile Money",
-                                              "orange":  "Orange Money",
-                                              "moov":  "Moov Money",
-                                              "wave":  "Wave"
-                                          },
-                      "currencyLabel":  "Currency",
-                      "selectCurrency":  "Select a currency",
-                      "close":  "Close",
-                      "selectCurrencyPlaceholder":  "Select a currency",
-                      "currencyHelperText":  "All prices will be displayed in this currency",
-                      "selectAtLeastOnePaymentMethodHelperText":  "Select at least one method",
-                      "paymentMethods":  {
-                                             "mobileMoney":  "Mobile Money",
-                                             "bankTransfer":  "Bank Transfer",
-                                             "creditCard":  "Credit Card",
-                                             "mobileMoneyDescription":  "Payment via mobile money",
-                                             "bankTransferDescription":  "Bank transfer",
-                                             "creditCardDescription":  "Credit/debit card"
-                                         },
-                      "mobileMoney":  {
-                                          "phoneNumberLabel":  "Phone Number",
-                                          "operatorLabel":  "Operator",
-                                          "selectOperatorPlaceholder":  "Select an operator",
-                                          "fullName":  "Full Name",
-                                          "fullNamePlaceholder":  "Ex: John Doe",
-                                          "phoneNumberPlaceholder":  "Ex: +1234567890"
-                                      },
-                      "bankTransfer":  {
-                                           "accountHolderNameLabel":  "Account Holder Name",
-                                           "accountHolderNamePlaceholder":  "Full name of account holder",
-                                           "accountNumberLabel":  "Account Number",
-                                           "accountNumberPlaceholder":  "Bank account number",
-                                           "bankNameLabel":  "Bank Name",
-                                           "bankNamePlaceholder":  "Name of the banking institution",
-                                           "ibanLabel":  "IBAN (Optional)",
-                                           "ibanPlaceholder":  "IBAN Code"
-                                       },
-                      "creditCard":  {
-                                         "cardHolderNameLabel":  "Name on Card",
-                                         "cardHolderNamePlaceholder":  "Full name as on card",
-                                         "cardNumberLabel":  "Card Number",
-                                         "cardNumberPlaceholder":  "1234 5678 9012 3456",
-                                         "expiryDateLabel":  "Expiry Date",
-                                         "expiryDatePlaceholder":  "MM/YY",
-                                         "cvvLabel":  "CVV",
-                                         "cvvPlaceholder":  "123"
-                                     },
-                      "ticketingSectionTitle":  "Ticketing",
-                      "ticketingSubtitle":  "Configure ticket categories for your event.",
-                      "ticketCategory":  "Ticket Category",
-                      "ticketCategoryName":  "Category Name",
-                      "ticketCategoryNamePlaceholder":  "Ex: VIP, Standard, Early Bird...",
-                      "ticketPrice":  "Price",
-                      "ticketDescription":  "Ticket Description",
-                      "ticketDescriptionPlaceholder":  "Details and benefits of this ticket...",
-                      "ticketQuantity":  "Available Quantity",
-                      "ticketFeatures":  "Benefits/Features",
-                      "newBenefitPlaceholder":  "New Benefit",
-                      "add":  "Add",
-                      "addTicketCategory":  "Add Ticket Category",
-                      "ticketModel":  "Ticket Model",
-                      "preview":  "Preview",
-                      "freePricePlaceholder":  "0.00 (free)",
-                      "zeroPricePlaceholder":  "0.00",
-                      "quantityPlaceholder":  "100",
-                      "updating":  "Updating...",
-                      "creating":  "Creating...",
-                      "updateEvent":  "Update Event",
-                                            "createEvent": "Create Event",
-                                            "previewTitle": "Event Title",
-                                            "previewLocation": "Event Location",
-                      "cancel":  "Cancel",
-                      "defaultTicketCategory":  {
-                                                    "name":  "Standard",
-                                                    "description":  "General access to the event",
-                                                    "feature1":  "Access to the event"
-                                                },
-                      "map":  {
-                                  "selectLocation":  "Select Location",
-                                  "confirm":  "Confirm",
-                                  "instructions":  "Tap on the map to select the location",
-                                  "eventLocationMarker":  "Event Location"
-                              }
-                  },
-    "mySheet": {
-      "filter": "Filter",
-      "closestToMe": "Closest to me",
-      "selectCityPlaceholder": "Select a city",
-      "timeAndDate": "Time & Date",
-      "today": "Today",
-      "thisWeekend": "This weekend",
-      "nextWeekend": "Next weekend",
-      "selectPeriod": "Select a period",
-      "start": "Start",
-      "end": "End",
-      "location": "Location",
-      "price": "Price",
-      "close": "CLOSE",
-      "apply": "APPLY",
-      "testKey": "Test Key EN"
+    "currencies": {
+      "XOF": "CFA Franc (XOF)",
+      "EUR": "Euro (EUR)",
+      "USD": "US Dollar (USD)",
+      "CAD": "Canadian Dollar (CAD)"
     },
-    "ticketModels":  {
-                         "classic":  {
-                                         "name":  "Classic",
-                                         "description":  "Traditional design with badge and QR code",
-                                         "features":  {
-                                                          "0":  "Star badge",
-                                                          "1":  "Framed QR Code",
-                                                          "2":  "Micro-text security"
-                                                      }
-                                     },
-                         "modern":  {
-                                        "name":  "Modern",
-                                        "description":  "Sleek and contemporary design",
-                                        "features":  {
-                                                         "0":  "Flat design",
-                                                         "1":  "Rounded borders",
-                                                         "2":  "Modern icons"
-                                                     }
-                                    },
-                         "elegant":  {
-                                         "name":  "Elegant",
-                                         "description":  "Sophistication and luxury",
-                                         "features":  {
-                                                          "0":  "Dark palette",
-                                                          "1":  "Golden details",
-                                                          "2":  "Luxurious typography"
-                                                      }
-                                     },
-                         "minimal":  {
-                                         "name":  "Minimalist",
-                                         "description":  "Simplicity and clarity",
-                                         "features":  {
-                                                          "0":  "Black and white",
-                                                          "1":  "Generous spaces",
-                                                          "2":  "Clear typography"
-                                                      }
-                                     },
-                         "gradient":  {
-                                          "name":  "Gradient",
-                                          "description":  "Vibrant gradient colors",
-                                          "features":  {
-                                                           "0":  "Smooth gradients",
-                                                           "1":  "Vivid colors",
-                                                           "2":  "3D effect"
-                                                       }
-                                      },
-                         "neon":  {
-                                      "name":  "Neon",
-                                      "description":  "Luminous cyberpunk style",
-                                      "features":  {
-                                                       "0":  "Luminous effects",
-                                                       "1":  "Neon outlines",
-                                                       "2":  "Dark background"
-                                                   }
-                                  },
-                         "vintage":  {
-                                         "name":  "Vintage",
-                                         "description":  "1950s retro style",
-                                         "features":  {
-                                                          "0":  "Sepia tones",
-                                                          "1":  "Classic ornaments",
-                                                          "2":  "Aged paper"
-                                                      }
-                                     },
-                         "corporate":  {
-                                           "name":  "Corporate",
-                                           "description":  "Professional and formal",
-                                           "features":  {
-                                                            "0":  "Straight lines",
-                                                            "1":  "Sober colors",
-                                                            "2":  "Formal layout"
-                                                        }
-                                       }
-                     },
-    "auth":  {
-                 "login":  {
-                               "appName":  "Event",
-                               "appTagline":  "Your events, our passion",
-                               "welcomeTitle":  "Welcome back!",
-                               "subtitle":  "Log in to your account",
-                               "emailPlaceholder":  "Email address",
-                               "passwordPlaceholder":  "Password",
-                               "rememberMe":  "Remember me",
-                               "forgotPassword":  "Forgot password?",
-                               "loginButton":  "Log In",
-                               "orContinueWith":  "Or continue with",
-                               "googleLoginButton":  "Sign in with Google",
-                               "noAccount":  "Don\u0027t have an account yet? ",
-                               "createAccount":  "Create an account",
-                               "alerts":  {
-                                              "requiredFields":  "Required fields",
-                                              "fillEmailPassword":  "Please enter your email and password.",
-                                              "invalidEmail":  "Invalid Email",
-                                              "enterValidEmail":  "Please enter a valid email address.",
-                                              "passwordTooShort":  "Password too short",
-                                              "passwordLength":  "Password must contain at least 6 characters.",
-                                              "loginErrorTitle":  "Login Error",
-                                              "loginErrorMessage":  "An error occurred during login.",
-                                              "userNotFound":  "No account found with this email address.",
-                                              "wrongPassword":  "Incorrect password.",
-                                              "invalidEmailAuth":  "This email address is invalid.",
-                                              "invalidCredentials":  "Incorrect credentials.",
-                                              "tooManyRequests":  "Too many login attempts. Please try again later.",
-                                              "networkError":  "Network error. Check your internet connection.",
-                                              "accountDisabled":  "This account has been disabled.",
-                                              "errorPrefix":  "Error: ",
-                                              "genericLoginFail":  "Unable to log in",
-                                              "googleLoginFail":  "Failed to log in with Google",
-                                              "emailRequiredTitle":  "Email required",
-                                              "emailRequiredMessage":  "Please enter your email address to reset your password.",
-                                              "emailSentTitle":  "Email Sent",
-                                              "emailSentMessage":  "A reset link has been sent to {{email}}. Please check your inbox.",
-                                              "resetEmailError":  "An error occurred while sending the reset email.",
-                                              "tooManyResetAttempts":  "Too many attempts. Please try again later.",
-                                              "genericResetFail":  "Unable to send reset email"
-                                          }
-                           },
-                 "register":  {
-                                  "appName":  "EventFlow",
-                                  "appTagline":  "Join our community",
-                                  "welcomeTitle":  "Create an account",
-                                  "subtitle":  "Join us today",
-                                  "firstNamePlaceholder":  "First Name",
-                                  "lastNamePlaceholder":  "Last Name",
-                                  "emailPlaceholder":  "Email address",
-                                  "passwordPlaceholder":  "Password",
-                                  "confirmPasswordPlaceholder":  "Confirm Password",
-                                  "termsPrefix":  "I accept the ",
-                                  "termsLink":  "terms of use",
-                                  "termsMiddle":  " and the ",
-                                  "privacyLink":  "privacy policy",
-                                  "registerButton":  "Create my account",
-                                  "orRegisterWith":  "Or sign up with",
-                                  "googleRegisterButton":  "Sign up with Google",
-                                  "alreadyAccount":  "Already have an account? ",
-                                  "loginLink":  "Log In",
-                                  "alerts":  {
-                                                 "requiredFields":  "Required fields",
-                                                 "fillAllFields":  "Please fill all fields.",
-                                                 "error":  "Error",
-                                                 "passwordsMismatch":  "Passwords do not match.",
-                                                 "termsRequiredTitle":  "Terms required",
-                                                 "termsRequiredMessage":  "Please accept the terms of use.",
-                                                 "successTitle":  "Success",
-                                                 "accountCreated":  "Your account has been created successfully!",
-                                                 "registerErrorTitle":  "Registration Error",
-                                                 "registerErrorMessage":  "An error occurred during registration.",
-                                                 "emailInUse":  "This email address is already in use.",
-                                                 "invalidEmail":  "This email address is invalid.",
-                                                 "weakPassword":  "The password is too weak. It must contain at least 6 characters.",
-                                                 "googleLoginFail":  "Unable to log in with Google.",
-                                                 "googleAuthStartFail":  "Unable to start Google login."
-                                             }
-                              }
-             },
-    "home":  {
-                 "allCategories":  "All",
-                 "trendingEvents":  "Trending Events",
-                 "seeMore":  "See More",
-                 "allEventsSectionTitle":  "All Events",
-                 "noEventsAvailable":  "No events available",
-                 "noEventsCreated":  "No events have been created yet.",
-                 "inviteFriends":  "Invite friends",
-                 "inviteSubtitle":  "to get 20 pts",
-                 "inviteButton":  "INVITE",
-                 "noEventsToDisplay":  "No events to display",
-                 "offlineError": "No internet connection. Displaying cached data.",
-                 "offlineErrorServer": "Could not connect to the server. Displaying cached data if available.",
-                 "offlineErrorCache": "No internet connection and no cached data. Please connect to the internet."
-             },
-    "myTickets":  {
-                      "headerTitle":  "My Tickets",
-                      "statTicketsLabel":  "Tickets",
-                      "statEventsLabel":  "Events",
-                      "emptyStateTitle":  "No tickets",
-                      "emptyStateText":  "You haven\u0027t bought any tickets yet.\nStart exploring our events!",
-                      "browseEventsButton":  "Browse Events",
-                      "eventUnknown":  "Unknown Event",
-                      "locationUnknown":  "Unknown Location",
-                      "userUnknown":  "User",
-                      "ticketLabel":  "{{count}}x Ticket",
-                      "idLabel":  "ID:",
-                      "upcomingTickets":  "Upcoming Tickets",
-                      "pastTickets":  "Past Tickets",
-                      "ticketTypeLabel": "Ticket Type",
-                      "eventDateLabel": "Event Date"
-                  },
-    "drawer":  {
-                   "guest":  "Guest",
-                   "login":  "Log In",
-                   "register":  "Register",
-                   "logout":  "Log Out",
-                   "home":  "Home",
-                   "myTickets":  "My Tickets",
-                   "profile":  "Profile",
-                   "settings":  "Settings",
-                   "notifications":  "Notifications",
-                   "contact":  "Contact Us"
-               },
-    "myEvents":  {
-                     "headerTitle":  "My Events",
-                     "authorizedEvents":  "Authorized Events",
-                     "myEvents":  "My Events",
-                     "eventCount_one":  "{{count}} event",
-                     "eventCount_other":  "{{count}} events",
-                     "scanner":  "Scanner",
-                     "deleteAlertTitle":  "Delete Event",
-                     "deleteAlertMessage":  "Are you sure you want to delete \"{{eventName}}\"?",
-                     "cancel":  "Cancel",
-                     "delete":  "Delete",
-                     "success":  "Success",
-                     "deleteSuccessMessage":  "The event has been deleted (simulation).",
-                     "noEventsTitle":  "No Events",
-                     "noEventsMessage":  "You haven\u0027t created any events yet",
-                     "createEvent":  "Create Event",
-                     "manage":  "Manage",
-                     "edit":  "Edit",
-                     "seePastEvents":  "See my past events",
-                     "seeUpcomingEvents":  "See my upcoming events",
-                     "unknownDate":  "Unknown Date",
-                     "viewStatistics":  "View Statistics",
-                     "deleteErrorTitle":  "Deletion Error",
-                     "alerts":  {
-                                    "eventAlreadyStarted":  "This event has already started or ended and cannot be deleted.",
-                                    "hasTicketsCannotDelete":  "This event already has associated tickets. Deletion is not possible. Please contact support if you wish to archive or hide it."
-                                }
-                 },
-    "profile":  {
-                    "loadingProfile":  "Loading profile...",
-                    "notLoggedInTitle":  "Not Logged In",
-                    "notLoggedInMessage":  "Please log in to access your profile",
-                    "loginButton":  "Log In",
-                    "headerTitle":  "My Profile",
-                    "editButton":  "Edit",
-                    "cancelButton":  "Cancel",
-                    "personalInfoSectionTitle":  "Personal Information",
-                    "displayNameLabel":  "Display Name",
-                    "displayNamePlaceholder":  "Your display name",
-                    "firstNameLabel":  "First Name",
-                    "firstNamePlaceholder":  "Your first name",
-                    "lastNameLabel":  "Last Name",
-                    "lastNamePlaceholder":  "Your last name",
-                    "bioLabel":  "Bio",
-                    "bioPlaceholder":  "Describe yourself in a few words...",
-                    "noBio":  "No bio",
-                    "saveChangesButton":  "Save Changes",
-                    "securitySectionTitle":  "Security",
-                    "currentPasswordLabel":  "Current Password",
-                    "currentPasswordPlaceholder":  "Enter your current password",
-                    "newPasswordLabel":  "New Password",
-                    "newPasswordPlaceholder":  "Enter new password",
-                    "confirmPasswordLabel":  "Confirm Password",
-                    "confirmPasswordPlaceholder":  "Confirm new password",
-                    "changePasswordButton":  "Change Password",
-                    "actionsSectionTitle":  "Actions",
-                    "logoutButton":  "Log Out",
-                    "deleteAccountButton":  "Delete Account",
-                    "deleteAccountAlertTitle":  "Account Deletion",
-                    "deleteAccountAlertMessage":  "This feature will be available soon.",
-                    "modalConfirmPhotoTitle":  "Confirm Photo",
-                    "modalConfirmPhotoMessage":  "Do you want to use this photo as your profile picture?",
-                    "modalCancelButton":  "Cancel",
-                    "modalValidateButton":  "Validate",
-                    "userDefaultDisplayName":  "User",
-                    "memberSince":  "Member since",
-                    "errorFetchingUserData":  "Unable to load profile data",
-                    "permissionRequiredTitle":  "Permission required",
-                    "permissionRequiredMessage":  "Sorry, we need permission to access your gallery to change your profile picture.",
-                    "errorSelectingImage":  "Unable to select an image",
-                    "profilePictureUpdateSuccess":  "Profile picture updated successfully!",
-                    "profilePictureUpdateError":  "Unable to update profile picture",
-                    "profileUpdateSuccess":  "Profile updated successfully!",
-                    "profileUpdateError":  "Unable to update profile",
-                    "logoutAlertTitle":  "Logout",
-                    "logoutAlertMessage":  "Are you sure you want to log out?",
-                    "editProfileButton":  "Edit Profile",
-                    "memberSinceLabel":  "Member since",
-                    "settingsSectionTitle":  "Account Settings",
-                    "accountSettings":  "Account Settings",
-                    "notifications":  "Notifications",
-                    "privacy":  "Privacy"
-                },
-    "ticketStatus":  {
-                         "valid":  "Valid",
-                         "used":  "Used",
-                         "expired":  "Expired",
-                         "pending":  "Pending"
-                     },
-    "storage":  {
-                    "headerTitle":  "Storage",
-                    "cacheSize":  "Cache: {{size}}",
-                    "dataSize":  "Data: {{size}}"
-                },
-    "helpCenter":  {
-                       "headerTitle":  "Help Center",
-                       "faq":  {
-                                   "q1":  "How can I create an event?",
-                                   "a1":  "To create an event, go to the \"Create Event\" tab and fill out the form.",
-                                   "q2":  "How can I view my events?",
-                                   "a2":  "You can view your events in the \"My Events\" tab.",
-                                   "q3":  "How can I edit my profile?",
-                                   "a3":  "You can edit your profile in the side menu, by clicking on \"Profile\"."
-                               }
-                   },
-    "ticketModelSelector":  {
-                                "headerTitle":  "Choose a Ticket Model",
-                                "vipLabel":  "VIP:",
-                                "standardLabel":  "Standard:",
-                                "cancelButton":  "Cancel",
-                                "confirmButton":  "Confirm",
-                                "mock":  {
-                                             "categoryName":  "Ticket",
-                                             "eventTitle":  "Event Title",
-                                             "eventLocation":  "Event Location"
-                                         }
-                            },
-    "scanner":  {
-                    "headerTitle":  "Event Scanner",
-                    "scanTab":  "Scanner",
-                    "authorizationsTab":  "Authorizations",
-                    "alerts":  {
-                                   "validTicketTitle":  "Valid Ticket",
-                                   "alreadyScannedTitle":  "Ticket Already Scanned",
-                                   "invalidTicketTitle":  "Invalid Ticket",
-                                   "errorTitle":  "Error",
-                                   "validationError":  "Ticket validation error.",
-                                   "successTitle":  "Success",
-                                   "authorizedUserMessage":  "{{userName}} is now authorized to scan.",
-                                   "authorizationError":  "Error authorizing user.",
-                                   "unauthorizedUserMessage":  "{{userName}} is no longer authorized to scan.",
-                                   "deauthorizationError":  "Error deauthorizing user.",
-                                   "manualEntryTitle":  "Manual Entry",
-                                   "manualEntryMessage":  "Enter ticket ID to scan.",
-                                   "ticketStatus":  "Ticket Status",
-                                   "alreadyEnteredTicketTitle":  "Ticket Already Entered",
-                                   "alreadyExitedTicketTitle":  "Ticket Already Exited",
-                                   "ticketNotScannedTitle":  "Ticket Not Scanned",
-                                   "valid_entry":  "Ticket scanned for entry successfully.",
-                                   "valid_exit":  "Ticket scanned for exit successfully.",
-                                   "invalid_exit_not_entered":  "This ticket has not yet entered and cannot be scanned for exit."
-                               },
-                    "cameraPermissionRequiredMessage":  "Camera access is required to scan QR codes.",
-                    "grantPermissionButton":  "Grant Camera Access",
-                    "qrCodePositioningInstruction":  "Position the QR code within the frame to scan it.",
-                    "manualEntryButton":  "Manual Entry",
-                    "manualEntryTitle":  "Manual Ticket Entry",
-                    "manualEntryMessage":  "Please enter the ticket ID and choose the scan type (Entry/Exit).",
-                    "scanTypeEntry":  "Entry Scan",
-                    "scanTypeExit":  "Exit Scan",
-                    "ticketIdPlaceholder":  "Ticket ID",
-                    "selectScanType":  "Please select the scan type:",
-                    "scanAgainButton":  "Scan Again",
-                    "searchUserPlaceholder":  "Search for a user...",
-                    "authorizedUsersTitle":  "Authorized Users",
-                    "noAuthorizedUsers":  "No authorized users",
-                    "addUsersTitle":  "Add Users",
-                    "authorizeButton":  "Authorize",
-                    "noUserFound":  "No user found",
-                    "ticketDetails":  {
-                                          "event":  "Event",
-                                          "category":  "Category",
-                                          "scanStatus":  "Scan Status"
-                                      }
-                },
-    "favorites":  {
-                      "headerTitle":  "Favorites",
-                      "emptyStateMessage":  "You have no favorite events yet."
-                  },
-    
-      "evenement": {
-        "alerts": {
-          "loginRequiredTitle": "Login Required",
-          "loginRequiredMessage": "Please log in to like an event",
-          "errorTitle": "Error",
-          "updateLikeErrorMessage": "Failed to update like",
-          "participationTitle": "Participation",
-          "participationMessage": "Participation feature to be implemented"
-        },
-        "participateButton": "Participate",
-        "likedText": "Liked",
-        "likeText": "Like",
-        "noNameEvent": "Event without name",
-        "addressNotAvailable": "Address not available",
-        "dateNotSpecified": "Date not specified",
-        "dateNotAvailable": "Date not available",
-        "timeNotAvailable": "Time not available",
-        "share": "Share"
-      },
-      "shareTicket": {
-        "modalTitle": "Share Ticket",
-        "searchPlaceholder": "Search by name or email",
-        "noUsersFound": "No users found matching your search.",
-        "sendButton": "Send Ticket",
-        "errorTitle": "Error",
-        "errorFetchingUsers": "Failed to fetch users.",
-        "selectUserAndTicket": "Please select a user and ensure a ticket is selected.",
-        "shareSuccessMessage": "Ticket successfully shared with {{userName}}.",
-        "shareErrorMessage": "Failed to share ticket.",
-        "confirmationWarning": "Are you sure you want to share this ticket? You will no longer have access to it.",
-        "sharingWith": "Sharing with:",
-        "confirmShare": "Confirm Share",
-        "cancel": "Cancel"
-      },
-      "eventStatistics": {
-        "headerTitle": "Event Statistics",
-        "noData": "No statistics available for this event.",
-        "overallSummary": "Overall Summary",
-        "totalTicketsSold": "Total Tickets Sold",
-        "totalTicketsScanned": "Total Tickets Scanned",
-        "totalRevenue": "Total Revenue",
-        "ticketsPerCategory": "Tickets Per Category",
-        "price": "Price",
-        "totalQuantity": "Total Quantity",
-        "soldTickets": "Sold Tickets",
-        "scannedTickets": "Scanned Tickets",
-        "revenue": "Revenue",
-        "scannersDetails": "Scanners Details",
-        "ticketsScannedBy": "Tickets Scanned By",
-        "noCategories": "No ticket categories defined.",
-        "noScanners": "No scanners authorized for this event."
-      },
-      "detailsEvent": {
-        "alerts": {
-          "loadError": "Unable to load event details.",
-          "selectAtLeastOneTicket": "Please select at least one ticket",
-          "eventNotAvailable": "Event not available",
-          "purchaseSuccessTitle": "Purchase Successful",
-          "purchaseSuccessMessage": "You have purchased {{totalTickets}} ticket(s) for a total of {{totalPrice}} {{currencySymbol}} for the event \"{{eventTitle}}\".",
-          "purchaseErrorTitle": "Purchase Error",
-          "purchaseErrorMessage": "An error occurred during ticket purchase.",
-          "locationNotSpecified": "Location not specified."
-        },
-        "loadErrorScreen": "Unable to load event.",
-        "dateNotAvailable": "Date not available",
-        "timeNotAvailable": "Time not available",
-        "inviterCount": "+ {{count}} invited",
-        "startDatePrefix": "Starts: ",
-        "endDatePrefix": " - Ends: ",
-        "moreInformation": "More Information",
-        "noDescriptionAvailable": "No description available for this event.",
-        "ticketing": "Ticketing",
-        "hideTickets": "Hide Tickets",
-        "viewAvailableTickets": "View Available Tickets",
-        "free": "FREE",
-        "availability_one": "{{count}} spot available",
-        "availability_other": "{{count}} spots available",
-        "selectedTickets_one": "{{count}} ticket selected",
-        "selectedTickets_other": "{{count}} tickets selected",
-        "totalPrefix": "Total: ",
-        "proceedToPayment": "PROCEED TO PAYMENT",
-        "selectTickets": "SELECT TICKETS",
-        "ticket_one": "{{count}} ticket",
-        "ticket_other": "{{count}} tickets"
-      },
-        "ticket":  {
-                       "corporate":  {
-                                         "headerTitle":  "CORPORATE EVENT",
-                                         "headerSubtitle":  "PROFESSIONAL PASS",
-                                         "vipAccess":  "VIP ACCESS - ALL AREAS",
-                                         "standardAccess":  "STANDARD ACCESS",
-                                         "participant":  "PARTICIPANT",
-                                         "event":  "EVENT",
-                                         "date":  "DATE",
-                                         "location":  "LOCATION",
-                                         "ticketId":  "TICKET ID",
-                                         "barcode":  "BARCODE",
-                                         "qrCode":  "QR CODE",
-                                         "securityStrip":  "■ VALID FOR SINGLE ENTRY ■ NON-TRANSFERABLE ■ SECURITY VERIFIED ■"
-                                     },
-                       "type":  {
-                                    "vip":  "VIP",
-                                    "standard":  "STANDARD"
-                                },
-                       "classic":  {
-                                       "cardParticipant":  "PARTICIPANT CARD",
-                                       "eventLabel":  "EVENT",
-                                       "dateLabel":  "DATE",
-                                       "locationLabel":  "LOCATION",
-                                       "ticketIdLabel":  "TICKET ID",
-                                       "scanVip":  "★ VIP SCAN ★",
-                                       "scanMe":  "SCAN ME",
-                                       "vipTicketExclusive":  "★ EXCLUSIVE VIP TICKET ★",
-                                       "standardTicket":  "STANDARD TICKET",
-                                       "validOnlyFor":  "VALID ONLY FOR"
-                                   },
-                       "standardLayout":  {
-                                              "dateLabel":  "DATE",
-                                              "locationLabel":  "LOCATION"
-                                          },
-                       "instruction":  "Present this code at the entrance",
-                       "unknownDate":  "Unknown Date",
-                       "elegant":  {
-                                       "exclusiveInvitation":  "EXCLUSIVE INVITATION",
-                                       "event":  "EVENT",
-                                       "date":  "DATE",
-                                       "location":  "LOCATION",
-                                       "id":  "ID",
-                                       "vipScan":  "★ VIP SCAN ★",
-                                       "validate":  "VALIDATE",
-                                       "privilegedAccess":  "★ PRIVILEGED ACCESS ★",
-                                       "authorizedAccess":  "AUTHORIZED ACCESS"
-                                   },
-                       "gradient":  {
-                                        "premiumTicket":  "PREMIUM TICKET",
-                                        "event":  "EVENT",
-                                        "date":  "DATE",
-                                        "location":  "LOCATION",
-                                        "id":  "ID",
-                                        "vipScan":  "★ VIP SCAN ★",
-                                        "validate":  "VALIDATE",
-                                        "vipExclusive":  "★ GRADIENT VIP EXCLUSIVE ★",
-                                        "gradientPremium":  "GRADIENT PREMIUM"
-                                    },
-                       "minimal":  {
-                                       "ticketSuffix":  "TICKET",
-                                       "date":  "DATE",
-                                       "time":  "TIME",
-                                       "location":  "LOCATION",
-                                       "id":  "ID:"
-                                   },
-                       "modern":  {
-                                      "youreInvited":  "YOU\u0027RE INVITED!",
-                                      "countdown":  "Let\u0027s countdown together!",
-                                      "date":  "DATE",
-                                      "location":  "LOCATION",
-                                      "rsvp":  "RSVP",
-                                      "admitOne":  "ADMIT ONE"
-                                  },
-                       "neon":  {
-                                    "date":  "DATE",
-                                    "location":  "LOCATION",
-                                    "ticketId":  "TICKET ID",
-                                    "scanner":  "SCANNER",
-                                    "vipTicket":  "★ VIP TICKET ★",
-                                    "standardTicket":  "STANDARD TICKET"
-                                },
-                       "vintage":  {
-                                       "entryTicket":  "ADMISSION TICKET",
-                                       "vip":  "VIP",
-                                       "event":  "EVENT",
-                                       "date":  "DATE",
-                                       "location":  "LOCATION",
-                                       "ticketNo":  "TICKET N°",
-                                       "validation":  "VALIDATION",
-                                       "singleEntry":  "Valid for one entry only",
-                                       "nonRefundable":  "NON-REFUNDABLE",
-                                       "yearRange":  "1920 ✦ 2025"
-                                   },
-                       "models":  {
-                                      "classic":  {
-                                                      "name":  "Classic",
-                                                      "description":  "Traditional design with badge and QR code",
-                                                      "features":  {
-                                                                       "0":  "Star badge",
-                                                                       "1":  "Framed QR Code",
-                                                                       "2":  "Micro-text security"
-                                                                   }
-                                                  },
-                                      "modern":  {
-                                                     "name":  "Modern",
-                                                     "description":  "Sleek and contemporary design",
-                                                     "features":  {
-                                                                      "0":  "Flat design",
-                                                                      "1":  "Rounded borders",
-                                                                      "2":  "Modern icons"
-                                                                  }
-                                                 },
-                                      "elegant":  {
-                                                      "name":  "Elegant",
-                                                      "description":  "Sophistication and luxury",
-                                                      "features":  {
-                                                                       "0":  "Dark palette",
-                                                                       "1":  "Golden details",
-                                                                       "2":  "Luxurious typography"
-                                                                   }
-                                                  },
-                                      "minimal":  {
-                                                      "name":  "Minimalist",
-                                                      "description":  "Simplicity and clarity",
-                                                      "features":  {
-                                                                       "0":  "Black and white",
-                                                                       "1":  "Generous spaces",
-                                                                       "2":  "Clear typography"
-                                                                   }
-                                                  },
-                                      "gradient":  {
-                                                       "name":  "Gradient",
-                                                       "description":  "Vibrant gradient colors",
-                                                       "features":  {
-                                                                        "0":  "Smooth gradients",
-                                                                        "1":  "Vivid colors",
-                                                                        "2":  "3D effect"
-                                                                    }
-                                                   },
-                                      "neon":  {
-                                                   "name":  "Neon",
-                                                   "description":  "Luminous cyberpunk style",
-                                                   "features":  {
-                                                                    "0":  "Luminous effects",
-                                                                    "1":  "Neon outlines",
-                                                                    "2":  "Dark background"
-                                                                }
-                                               },
-                                      "vintage":  {
-                                                      "name":  "Vintage",
-                                                      "description":  "1950s retro style",
-                                                      "features":  {
-                                                                       "0":  "Sepia tones",
-                                                                       "1":  "Classic ornaments",
-                                                                       "2":  "Aged paper"
-                                                                   }
-                                                  },
-                                      "corporate":  {
-                                                        "name":  "Corporate",
-                                                        "description":  "Professional and formal",
-                                                        "features":  {
-                                                                         "0":  "Straight lines",
-                                                                         "1":  "Sober colors",
-                                                                         "2":  "Formal layout"
-                                                                     }
-                                                    }
-                                  }
-                   },
-        "ticketPreviewModal":  {
-                                   "warn":  {
-                                                "nullModelId":  "TicketPreviewModal: ticketModel or currentPreviewModelId is null/undefined."
-                                            },
-                                   "mock":  {
-                                                "categoryName":  "Example Category"
-                                            }
-                               }
+    "mobileOperators": {
+      "mtn": "MTN Mobile Money",
+      "orange": "Orange Money",
+      "moov": "Moov Money",
+      "wave": "Wave"
+    },
+    "currencyLabel": "Currency",
+    "selectCurrency": "Select a currency",
+    "close": "Close",
+    "selectCurrencyPlaceholder": "Select a currency",
+    "currencyHelperText": "All prices will be displayed in this currency",
+    "selectAtLeastOnePaymentMethodHelperText": "Select at least one method",
+    "paymentMethods": {
+      "mobileMoney": "Mobile Money",
+      "bankTransfer": "Bank Transfer",
+      "creditCard": "Credit Card",
+      "mobileMoneyDescription": "Payment via mobile money",
+      "bankTransferDescription": "Bank transfer",
+      "creditCardDescription": "Credit/debit card"
+    },
+    "mobileMoney": {
+      "phoneNumberLabel": "Phone Number",
+      "operatorLabel": "Operator",
+      "selectOperatorPlaceholder": "Select an operator",
+      "fullName": "Full Name",
+      "fullNamePlaceholder": "Ex: John Doe",
+      "phoneNumberPlaceholder": "Ex: +1234567890"
+    },
+    "bankTransfer": {
+      "accountHolderNameLabel": "Account Holder Name",
+      "accountHolderNamePlaceholder": "Full name of account holder",
+      "accountNumberLabel": "Account Number",
+      "accountNumberPlaceholder": "Bank account number",
+      "bankNameLabel": "Bank Name",
+      "bankNamePlaceholder": "Name of the banking institution",
+      "ibanLabel": "IBAN (Optional)",
+      "ibanPlaceholder": "IBAN Code"
+    },
+    "creditCard": {
+      "cardHolderNameLabel": "Name on Card",
+      "cardHolderNamePlaceholder": "Full name as on card",
+      "cardNumberLabel": "Card Number",
+      "cardNumberPlaceholder": "1234 5678 9012 3456",
+      "expiryDateLabel": "Expiry Date",
+      "expiryDatePlaceholder": "MM/YY",
+      "cvvLabel": "CVV",
+      "cvvPlaceholder": "123"
+    },
+    "ticketingSectionTitle": "Ticketing",
+    "ticketingSubtitle": "Configure ticket categories for your event.",
+    "ticketCategory": "Ticket Category",
+    "ticketCategoryName": "Category Name",
+    "ticketCategoryNamePlaceholder": "Ex: VIP, Standard, Early Bird...",
+    "ticketPrice": "Price",
+    "ticketDescription": "Ticket Description",
+    "ticketDescriptionPlaceholder": "Details and benefits of this ticket...",
+    "ticketQuantity": "Available Quantity",
+    "ticketFeatures": "Benefits/Features",
+    "newBenefitPlaceholder": "New Benefit",
+    "add": "Add",
+    "addTicketCategory": "Add Ticket Category",
+    "ticketModel": "Ticket Model",
+    "preview": "Preview",
+    "freePricePlaceholder": "0.00 (free)",
+    "zeroPricePlaceholder": "0.00",
+    "quantityPlaceholder": "100",
+    "updating": "Updating...",
+    "creating": "Creating...",
+    "updateEvent": "Update Event",
+    "createEvent": "Create Event",
+    "previewTitle": "Event Title",
+    "previewLocation": "Event Location",
+    "cancel": "Cancel",
+    "defaultTicketCategory": {
+      "name": "Standard",
+      "description": "General access to the event",
+      "feature1": "Access to the event"
+    },
+    "map": {
+      "selectLocation": "Select Location",
+      "confirm": "Confirm",
+      "instructions": "Tap on the map to select the location",
+      "eventLocationMarker": "Event Location"
     }
+  },
+  "mySheet": {
+    "filter": "Filter",
+    "closestToMe": "Closest to me",
+    "selectCityPlaceholder": "Select a city",
+    "timeAndDate": "Time & Date",
+    "today": "Today",
+    "thisWeekend": "This weekend",
+    "nextWeekend": "Next weekend",
+    "selectPeriod": "Select a period",
+    "start": "Start",
+    "end": "End",
+    "location": "Location",
+    "price": "Price",
+    "close": "CLOSE",
+    "apply": "APPLY",
+    "allLocations": "All Locations",
+    "maxPrice": "Maximum Price",
+    "pricePlaceholder": "Enter max price"
+  },
+  "ticketModels": {
+    "classic": {
+      "name": "Classic",
+      "description": "Traditional design with badge and QR code",
+      "features": {
+        "0": "Star badge",
+        "1": "Framed QR Code",
+        "2": "Micro-text security"
+      }
+    },
+    "modern": {
+      "name": "Modern",
+      "description": "Sleek and contemporary design",
+      "features": {
+        "0": "Flat design",
+        "1": "Rounded borders",
+        "2": "Modern icons"
+      }
+    },
+    "elegant": {
+      "name": "Elegant",
+      "description": "Sophistication and luxury",
+      "features": {
+        "0": "Dark palette",
+        "1": "Golden details",
+        "2": "Luxurious typography"
+      }
+    },
+    "minimal": {
+      "name": "Minimalist",
+      "description": "Simplicity and clarity",
+      "features": {
+        "0": "Black and white",
+        "1": "Generous spaces",
+        "2": "Clear typography"
+      }
+    },
+    "gradient": {
+      "name": "Gradient",
+      "description": "Vibrant gradient colors",
+      "features": {
+        "0": "Smooth gradients",
+        "1": "Vivid colors",
+        "2": "3D effect"
+      }
+    },
+    "neon": {
+      "name": "Neon",
+      "description": "Luminous cyberpunk style",
+      "features": {
+        "0": "Luminous effects",
+        "1": "Neon outlines",
+        "2": "Dark background"
+      }
+    },
+    "vintage": {
+      "name": "Vintage",
+      "description": "1950s retro style",
+      "features": {
+        "0": "Sepia tones",
+        "1": "Classic ornaments",
+        "2": "Aged paper"
+      }
+    },
+    "corporate": {
+      "name": "Corporate",
+      "description": "Professional and formal",
+      "features": {
+        "0": "Straight lines",
+        "1": "Sober colors",
+        "2": "Formal layout"
+      }
+    }
+  },
+  "auth": {
+    "login": {
+      "appName": "Event",
+      "appTagline": "Your events, our passion",
+      "welcomeTitle": "Welcome !",
+      "subtitle": "Log in to your account",
+      "emailPlaceholder": "Email address",
+      "passwordPlaceholder": "Password",
+      "rememberMe": "Remember me",
+      "forgotPassword": "Forgot password?",
+      "loginButton": "Log In",
+      "orContinueWith": "Or continue with",
+      "googleLoginButton": "Sign in with Google",
+      "noAccount": "Don\u0027t have an account yet? ",
+      "createAccount": "Create an account",
+      "alerts": {
+        "requiredFields": "Required fields",
+        "fillEmailPassword": "Please enter your email and password.",
+        "invalidEmail": "Invalid Email",
+        "enterValidEmail": "Please enter a valid email address.",
+        "passwordTooShort": "Password too short",
+        "passwordLength": "Password must contain at least 6 characters.",
+        "loginErrorTitle": "Login Error",
+        "loginErrorMessage": "An error occurred during login.",
+        "userNotFound": "No account found with this email address.",
+        "wrongPassword": "Incorrect password.",
+        "invalidEmailAuth": "This email address is invalid.",
+        "invalidCredentials": "Incorrect credentials.",
+        "tooManyRequests": "Too many login attempts. Please try again later.",
+        "networkError": "Network error. Check your internet connection.",
+        "accountDisabled": "This account has been disabled.",
+        "errorPrefix": "Error: ",
+        "genericLoginFail": "Unable to log in",
+        "googleLoginFail": "Failed to log in with Google",
+        "emailRequiredTitle": "Email required",
+        "emailRequiredMessage": "Please enter your email address to reset your password.",
+        "emailSentTitle": "Email Sent",
+        "emailSentMessage": "A reset link has been sent to {{email}}. Please check your inbox.",
+        "resetEmailError": "An error occurred while sending the reset email.",
+        "tooManyResetAttempts": "Too many attempts. Please try again later.",
+        "genericResetFail": "Unable to send reset email"
+      }
+    },
+    "register": {
+      "appName": "EventFlow",
+      "appTagline": "Join our community",
+      "welcomeTitle": "Create an account",
+      "subtitle": "Join us today",
+      "firstNamePlaceholder": "First Name",
+      "lastNamePlaceholder": "Last Name",
+      "emailPlaceholder": "Email address",
+      "passwordPlaceholder": "Password",
+      "confirmPasswordPlaceholder": "Confirm Password",
+      "termsPrefix": "I accept the ",
+      "termsLink": "terms of use",
+      "termsMiddle": " and the ",
+      "privacyLink": "privacy policy",
+      "registerButton": "Create my account",
+      "orRegisterWith": "Or sign up with",
+      "googleRegisterButton": "Sign up with Google",
+      "alreadyAccount": "Already have an account? ",
+      "loginLink": "Log In",
+      "alerts": {
+        "requiredFields": "Required fields",
+        "fillAllFields": "Please fill all fields.",
+        "error": "Error",
+        "passwordsMismatch": "Passwords do not match.",
+        "termsRequiredTitle": "Terms required",
+        "termsRequiredMessage": "Please accept the terms of use.",
+        "successTitle": "Success",
+        "accountCreated": "Your account has been created successfully!",
+        "registerErrorTitle": "Registration Error",
+        "registerErrorMessage": "An error occurred during registration.",
+        "emailInUse": "This email address is already in use.",
+        "invalidEmail": "This email address is invalid.",
+        "weakPassword": "The password is too weak. It must contain at least 6 characters.",
+        "googleLoginFail": "Unable to log in with Google.",
+        "googleAuthStartFail": "Unable to start Google login.",
+        "firstNameRequired": "First name is required.",
+        "firstNameTooShort": "First name must contain at least 2 letters.",
+        "firstNameInvalid": "First name is invalid. It should only contain letters.",
+        "lastNameRequired": "Last name is required.",
+        "lastNameTooShort": "Last name must contain at least 2 letters.",
+        "lastNameInvalid": "Last name is invalid. It should only contain letters.",
+        "emailRequired": "Email address is required.",
+        "passwordRequired": "Password is required.",
+        "passwordMissingUppercase": "Password must contain at least one uppercase letter.",
+        "passwordMissingLowercase": "Password must contain at least one lowercase letter.",
+        "passwordMissingNumber": "Password must contain at least one number.",
+        "passwordMissingSpecial": "Password must contain at least one special character.",
+        "confirmPasswordRequired": "Confirm password is required."
+      }
+    },
+    "forgotPassword": {
+      "title": "Forgot Password?",
+      "subtitle": "Enter your email to receive a verification code and reset your password.",
+      "emailPlaceholder": "Email address",
+      "sendButton": "Send Code",
+      "cancelButton": "Back to Login",
+      "verifyCodeTitle": "Verify Code",
+      "verifyCodeSubtitle": "Please enter the 6-digit code sent to ",
+      "codePlaceholder": "Verification Code",
+      "verifyButton": "Verify Code",
+      "resendCode": "Resend Code",
+      "resendCodeIn": "Resend code in {{count}}s",
+      "resending": "Resending...",
+      "newPasswordTitle": "New Password",
+      "newPasswordSubtitle": "Create a new secure password for your account.",
+      "newPasswordPlaceholder": "New password",
+      "confirmPasswordPlaceholder": "Confirm new password",
+      "resetButton": "Reset Password",
+      "criteria": {
+        "length": "At least 8 characters",
+        "uppercase": "One uppercase letter",
+        "number": "One number",
+        "special": "One special character"
+      },
+      "passwordsMatch": "Passwords match",
+      "passwordsMismatch": "Passwords do not match",
+      "alerts": {
+                "emailRequiredTitle":  "Email required",
+                "emailRequiredMessage":  "Please enter your email address.",
+                "passwordRequiredMessage": "Please enter your password.",
+        "invalidEmail": "Invalid Email",
+        "enterValidEmail": "Please enter a valid email address.",
+        "emailSentTitle": "Code Sent",
+        "emailSentMessage": "A verification code has been sent to {{email.…",
+        "error": "Error",
+        "codeRequiredTitle": "Code required",
+        "codeRequiredMessage": "Please enter the verification code.",
+        "invalidCodeTitle": "Invalid Code",
+        "invalidCodeMessage": "Code must contain 6 digits.",
+        "codeVerifiedTitle": "Code Verified",
+        "codeVerifiedMessage": "Code verified successfully.",
+        "genericCodeVerificationFail": "Failed to verify code.",
+        "passwordResetSuccessTitle": "Password Reset",
+        "passwordResetSuccessMessage": "Your password has been reset successfully.",
+        "genericPasswordResetFail": "Failed to reset password."
+      }
+    }
+  },
+  "home": {
+    "allCategories": "All",
+    "trendingEvents": "Trending Events",
+    "seeMore": "See More",
+    "allEventsSectionTitle": "All Events",
+    "noEventsAvailable": "No events available",
+    "noEventsCreated": "No events have been created yet.",
+    "inviteFriends": "Invite friends",
+    "inviteSubtitle": "to get 20 pts",
+    "inviteButton": "INVITE",
+    "noEventsToDisplay": "No events to display",
+    "offlineError": "No internet connection. Displaying cached data.",
+    "offlineErrorServer": "Could not connect to the server. Displaying cached data if available.",
+    "offlineErrorCache": "No internet connection and no cached data. Please connect to the internet."
+  },
+  "myTickets": {
+    "headerTitle": "My Tickets",
+    "statTicketsLabel": "Tickets",
+    "statEventsLabel": "Events",
+    "emptyStateTitle": "No tickets",
+    "emptyStateText": "You haven't bought any tickets yet.\nStart exploring our events!",
+    "browseEventsButton": "Browse Events",
+    "eventUnknown": "Unknown Event",
+    "locationUnknown": "Unknown Location",
+    "userUnknown": "User",
+    "ticketLabel": "{{count}}x Ticket",
+    "idLabel": "ID:",
+    "upcomingTickets": "Upcoming Tickets",
+    "pastTickets": "Past Tickets",
+    "ticketTypeLabel": "Ticket Type",
+    "eventDateLabel": "Event Date",
+    "viewTicket": "View Ticket",
+    "loadMore": "Load More"
+  },
+  "drawer": {
+    "guest": "Guest",
+    "login": "Log In",
+    "register": "Register",
+    "logout": "Log Out",
+    "home": "Home",
+    "myTickets": "My Tickets",
+    "profile": "Profile",
+    "settings": "Settings",
+    "notifications": "Notifications",
+    "contact": "Contact Us"
+  },
+  "notifications": {
+    "headerTitle": "Notifications",
+    "fetchError": "Failed to load notifications.",
+    "noNotifications": "No notifications to display.",
+    "deleteTitle": "Delete Notification",
+    "deleteMessage": "Are you sure you want to delete this notification?",
+    "deleteError": "Failed to delete notification."
+  },
+  "myEvents": {
+    "headerTitle": "My Events",
+    "authorizedEvents": "Authorized Events",
+    "myEvents": "My Events",
+    "eventCount_one": "{{count}} event",
+    "eventCount_other": "{{count}} events",
+    "scanner": "Scanner",
+    "deleteAlertTitle": "Delete Event",
+    "deleteAlertMessage": "Are you sure you want to delete \"{{eventName}}\"",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "success": "Success",
+    "deleteSuccessMessage": "The event has been deleted (simulation).",
+    "noEventsTitle": "No Events",
+    "noEventsMessage": "You haven\u0027t created any events yet",
+    "createEvent": "Create Event",
+    "manage": "Manage",
+    "edit": "Edit",
+    "seePastEvents": "See my past events",
+    "seeUpcomingEvents": "See my upcoming events",
+    "unknownDate": "Unknown Date",
+    "viewStatistics": "View Statistics",
+    "deleteErrorTitle": "Deletion Error",
+    "alerts": {
+      "eventAlreadyStarted": "This event has already started or ended and cannot be deleted.",
+      "hasTicketsCannotDelete": "This event already has associated tickets. Deletion is not possible. Please contact support if you wish to archive or hide it."
+    }
+  },
+  "profile": {
+    "loadingProfile": "Loading profile...",
+    "notLoggedInTitle": "Not Logged In",
+    "notLoggedInMessage": "Please log in to access your profile",
+    "loginButton": "Log In",
+    "headerTitle": "My Profile",
+    "editButton": "Edit",
+    "cancelButton": "Cancel",
+    "personalInfoSectionTitle": "Personal Information",
+    "displayNameLabel": "Display Name",
+    "displayNamePlaceholder": "Your display name",
+    "firstNameLabel": "First Name",
+    "firstNamePlaceholder": "Your first name",
+    "lastNameLabel": "Last Name",
+    "lastNamePlaceholder": "Your last name",
+    "bioLabel": "Bio",
+    "bioPlaceholder": "Describe yourself in a few words...",
+    "noBio": "No bio",
+    "saveChangesButton": "Save Changes",
+    "securitySectionTitle": "Security",
+    "currentPasswordLabel": "Current Password",
+    "currentPasswordPlaceholder": "Enter your current password",
+    "newPasswordLabel": "New Password",
+    "newPasswordPlaceholder": "Enter new password",
+    "confirmPasswordLabel": "Confirm Password",
+    "confirmPasswordPlaceholder": "Confirm new password",
+    "changePasswordButton": "Change Password",
+    "actionsSectionTitle": "Actions",
+    "logoutButton": "Log Out",
+    "deleteAccountButton": "Delete Account",
+    "deleteAccountAlertTitle": "Account Deletion",
+    "deleteAccountAlertMessage": "This feature will be available soon.",
+    "modalConfirmPhotoTitle": "Confirm Photo",
+    "modalConfirmPhotoMessage": "Do you want to use this photo as your profile picture?",
+    "modalCancelButton": "Cancel",
+    "modalValidateButton": "Validate",
+    "userDefaultDisplayName": "User",
+    "memberSince": "Member since",
+    "errorFetchingUserData": "Unable to load profile data",
+    "permissionRequiredTitle": "Permission required",
+    "permissionRequiredMessage": "Sorry, we need permission to access your gallery to change your profile picture.",
+    "errorSelectingImage": "Unable to select an image",
+    "profilePictureUpdateSuccess": "Profile picture updated successfully!",
+    "profilePictureUpdateError": "Unable to update profile picture",
+    "profileUpdateSuccess": "Profile updated successfully!",
+    "profileUpdateError": "Unable to update profile",
+    "logoutAlertTitle": "Logout",
+    "logoutAlertMessage": "Are you sure you want to log out?",
+    "editProfileButton": "Edit Profile",
+    "memberSinceLabel": "Member since",
+    "settingsSectionTitle": "Account Settings",
+    "accountSettings": "Account Settings",
+    "notifications": "Notifications",
+    "privacy": "Privacy"
+  },
+  "ticketStatus": {
+    "valid": "Valid",
+    "used": "Used",
+    "expired": "Expired",
+    "pending": "Pending",
+    "unknown": "Unknown"
+  },
+  "storage": {
+    "headerTitle": "Storage",
+    "cacheSize": "Cache: {{size}}",
+    "dataSize": "Data: {{size}}"
+  },
+  "helpCenter": {
+    "headerTitle": "Help Center",
+    "faq": {
+      "q1": "How can I create an event?",
+      "a1": "To create an event, go to the \"Create Event\" tab and fill out the form.",
+      "q2": "How can I view my events?",
+      "a2": "You can view your events in the \"My Events\" tab.",
+      "q3": "How can I edit my profile?",
+      "a3": "You can edit your profile in the side menu, by clicking on \"Profile\"."
+    }
+  },
+  "ticketModelSelector": {
+    "headerTitle": "Choose a Ticket Model",
+    "vipLabel": "VIP:",
+    "standardLabel": "Standard:",
+    "cancelButton": "Cancel",
+    "confirmButton": "Confirm",
+    "mock": {
+      "categoryName": "Ticket",
+      "eventTitle": "Event Title",
+      "eventLocation": "Event Location"
+    }
+  },
+  "scanner": {
+    "headerTitle": "Event Scanner",
+    "scanTab": "Scanner",
+    "authorizationsTab": "Authorizations",
+    "alerts": {
+      "validTicketTitle": "Valid Ticket",
+      "alreadyScannedTitle": "Ticket Already Scanned",
+      "invalidTicketTitle": "Invalid Ticket",
+      "errorTitle": "Error",
+      "validationError": "Ticket validation error.",
+      "successTitle": "Success",
+      "authorizedUserMessage": "{{userName}} is now authorized to scan.",
+      "authorizationError": "Error authorizing user.",
+      "unauthorizedUserMessage": "{{userName}} is no longer authorized to scan.",
+      "deauthorizationError": "Error deauthorizing user.",
+      "manualEntryTitle": "Manual Entry",
+      "manualEntryMessage": "Enter ticket ID to scan.",
+      "ticketStatus": "Ticket Status",
+      "alreadyEnteredTicketTitle": "Ticket Already Entered",
+      "alreadyExitedTicketTitle": "Ticket Already Exited",
+      "ticketNotScannedTitle": "Ticket Not Scanned",
+      "valid_entry": "Ticket scanned for entry successfully.",
+      "valid_exit": "Ticket scanned for exit successfully.",
+      "invalid_exit_not_entered": "This ticket has not yet entered and cannot be scanned for exit."
+    },
+    "cameraPermissionRequiredMessage": "Camera access is required to scan QR codes.",
+    "grantPermissionButton": "Grant Camera Access",
+    "qrCodePositioningInstruction": "Position the QR code within the frame to scan it.",
+    "manualEntryButton": "Manual Entry",
+    "manualEntryTitle": "Manual Ticket Entry",
+    "manualEntryMessage": "Please enter the ticket ID and choose the scan type (Entry/Exit).",
+    "scanTypeEntry": "Entry Scan",
+    "scanTypeExit": "Exit Scan",
+    "ticketIdPlaceholder": "Ticket ID",
+    "selectScanType": "Please select the scan type:",
+    "scanAgainButton": "Scan Again",
+    "searchUserPlaceholder": "Search for a user...",
+    "authorizedUsersTitle": "Authorized Users",
+    "noAuthorizedUsers": "No authorized users",
+    "addUsersTitle": "Add Users",
+    "authorizeButton": "Authorize",
+    "noUserFound": "No user found",
+    "ticketDetails": {
+      "event": "Event",
+      "category": "Category",
+      "scanStatus": "Scan Status"
+    }
+  },
+      "favorites": {
+          "headerTitle": "Favorites",
+          "emptyStateMessage": "You have no favorite events yet.",
+          "notLoggedInTitle": "Not Logged In",
+          "notLoggedInMessage": "Please log in to view your favorite events.",
+          "loginButton": "Log In"
+      },  "evenement": {
+    "alerts": {
+      "loginRequiredTitle": "Login Required",
+      "loginRequiredMessage": "Please log in to like an event",
+      "errorTitle": "Error",
+      "updateLikeErrorMessage": "Failed to update like",
+      "participationTitle": "Participation",
+      "participationMessage": "Participation feature to be implemented"
+    },
+    "participateButton": "Participate",
+    "likedText": "Liked",
+    "likeText": "Like",
+    "noNameEvent": "Event without name",
+    "addressNotAvailable": "Address not available",
+    "dateNotSpecified": "Date not specified",
+    "dateNotAvailable": "Date not available",
+    "timeNotAvailable": "Time not available",
+    "share": "Share"
+  },
+  "shareTicket": {
+    "modalTitle": "Share Ticket",
+    "searchPlaceholder": "Search by name or email",
+    "noUsersFound": "No users found. Please type a name or email to search.",
+    "sendButton": "Send Ticket",
+    "errorTitle": "Error",
+    "errorFetchingUsers": "Failed to fetch users.",
+    "selectUserAndTicket": "Please select a user and ensure a ticket is selected.",
+    "shareSuccessMessage": "Ticket successfully shared with {{userName}}.",
+    "shareErrorMessage": "Failed to share ticket.",
+    "confirmationWarning": "Are you sure you want to share this ticket? You will no longer have access to it.",
+    "sharingWith": "Sharing with:",
+    "confirmShare": "Confirm Share",
+    "confirmTitle": "Confirm Share",
+    "cancel": "Cancel"
+  },
+  "eventStatistics": {
+    "headerTitle": "Event Statistics",
+    "noData": "No statistics available for this event.",
+    "overallSummary": "Overall Summary",
+    "totalTicketsSold": "Total Tickets Sold",
+    "totalTicketsScanned": "Total Tickets Scanned",
+    "totalRevenue": "Total Revenue",
+    "ticketsPerCategory": "Tickets Per Category",
+    "price": "Price",
+    "totalQuantity": "Total Quantity",
+    "soldTickets": "Sold Tickets",
+    "scannedTickets": "Scanned Tickets",
+    "revenue": "Revenue",
+    "scannersDetails": "Scanners Details",
+    "ticketsScannedBy": "Tickets scanned: {{count}}",
+    "noCategories": "No ticket categories defined.",
+    "noScanners": "No scanners authorized for this event.",
+    "invalidEventId": "Invalid event ID",
+    "userNotAuthenticated": "User not authenticated. Please log in.",
+    "apiBaseUrlNotDefined": "API Base URL is not defined in environment variables.",
+    "failedToLoadStatistics": "Failed to load statistics.",
+    "retry": "Retry",
+    "eventId": "Event ID",
+    "close": "Close",
+    "totalTickets": "Total Tickets",
+    "ticketsSold": "Tickets Sold",
+    "firstEntryScannedTickets": "First Entry Scanned Tickets",
+    "avgTicketPrice": "Avg. Ticket Price",
+    "salesProgress": "Sales Progress",
+    "views": "Views"
+  },
+  "detailsEvent": {
+    "alerts": {
+      "loadError": "Unable to load event details.",
+      "selectAtLeastOneTicket": "Please select at least one ticket",
+      "eventNotAvailable": "Event not available",
+      "purchaseSuccessTitle": "Purchase Successful",
+      "purchaseSuccessMessage": "You have purchased {{totalTickets}} ticket(s) for a total of {{totalPrice}} {{currencySymbol}} for the event \"{{eventTitle}}\".",
+      "purchaseErrorTitle": "Purchase Error",
+      "purchaseErrorMessage": "An error occurred during ticket purchase.",
+      "locationNotSpecified": "Location not specified."
+    },
+    "loadErrorScreen": "Unable to load event.",
+    "dateNotAvailable": "Date not available",
+    "timeNotAvailable": "Time not available",
+    "inviterCount": "+ {{count}} invited",
+    "startDatePrefix": "Starts: ",
+    "endDatePrefix": " - Ends: ",
+    "moreInformation": "More Information",
+    "noDescriptionAvailable": "No description available for this event.",
+    "ticketing": "Ticketing",
+    "ticketingNotAvailable": "Ticketing not available for this event.",
+    "hideTickets": "Hide Tickets",
+    "viewAvailableTickets": "View Available Tickets",
+    "free": "FREE",
+    "availability_one": "{{count}} spot available",
+    "availability_other": "{{count}} spots available",
+    "selectedTickets_one": "{{count}} ticket selected",
+    "selectedTickets_other": "{{count}} tickets selected",
+    "totalPrefix": "Total: ",
+    "proceedToPayment": "PROCEED TO PAYMENT",
+    "selectTickets": "SELECT TICKETS",
+    "ticket_one": "{{count}} ticket",
+    "ticket_other": "{{count}} tickets"
+  },
+  "ticket": {
+    "corporate": {
+      "headerTitle": "CORPORATE EVENT",
+      "headerSubtitle": "PROFESSIONAL PASS",
+      "vipAccess": "VIP ACCESS - ALL AREAS",
+      "standardAccess": "STANDARD ACCESS",
+      "participant": "PARTICIPANT",
+      "event": "EVENT",
+      "date": "DATE",
+      "location": "LOCATION",
+      "ticketId": "TICKET ID",
+      "barcode": "BARCODE",
+      "qrCode": "QR CODE",
+      "securityStrip": "■ VALID FOR SINGLE ENTRY ■ NON-TRANSFERABLE ■ SECURITY VERIFIED ■"
+    },
+    "type": {
+      "vip": "VIP",
+      "standard": "STANDARD"
+    },
+    "classic": {
+      "cardParticipant": "PARTICIPANT CARD",
+      "eventLabel": "EVENT",
+      "dateLabel": "DATE",
+      "locationLabel": "LOCATION",
+      "ticketIdLabel": "TICKET ID",
+      "scanVip": "★ VIP SCAN ★",
+      "scanMe": "SCAN ME",
+      "vipTicketExclusive": "★ EXCLUSIVE VIP TICKET ★",
+      "standardTicket": "STANDARD TICKET",
+      "validOnlyFor": "VALID ONLY FOR"
+    },
+    "standardLayout": {
+      "dateLabel": "DATE",
+      "locationLabel": "LOCATION"
+    },
+    "instruction": "Present this code at the entrance",
+    "unknownDate": "Unknown Date",
+    "elegant": {
+      "exclusiveInvitation": "EXCLUSIVE INVITATION",
+      "event": "EVENT",
+      "date": "DATE",
+      "location": "LOCATION",
+      "id": "ID",
+      "vipScan": "★ VIP SCAN ★",
+      "validate": "VALIDATE",
+      "privilegedAccess": "★ PRIVILEGED ACCESS ★",
+      "authorizedAccess": "AUTHORIZED ACCESS"
+    },
+    "gradient": {
+      "premiumTicket": "PREMIUM TICKET",
+      "event": "EVENT",
+      "date": "DATE",
+      "location": "LOCATION",
+      "id": "ID",
+      "vipScan": "★ VIP SCAN ★",
+      "validate": "VALIDATE",
+      "vipExclusive": "★ GRADIENT VIP EXCLUSIVE ★",
+      "gradientPremium": "GRADIENT PREMIUM"
+    },
+    "minimal": {
+      "ticketSuffix": "TICKET",
+      "date": "DATE",
+      "time": "TIME",
+      "location": "LOCATION",
+      "id": "ID:"
+    },
+    "modern": {
+      "youreInvited": "YOU\u0027RE INVITED!",
+      "countdown": "Let\u0027s countdown together!",
+      "date": "DATE",
+      "location": "LOCATION",
+      "rsvp": "RSVP",
+      "admitOne": "ADMIT ONE"
+    },
+    "neon": {
+      "date": "DATE",
+      "location": "LOCATION",
+      "ticketId": "TICKET ID",
+      "scanner": "SCANNER",
+      "vipTicket": "★ VIP TICKET ★",
+      "standardTicket": "STANDARD TICKET"
+    },
+    "vintage": {
+      "entryTicket": "ADMISSION TICKET",
+      "vip": "VIP",
+      "event": "EVENT",
+      "date": "DATE",
+      "location": "LOCATION",
+      "ticketNo": "TICKET N°",
+      "validation": "VALIDATION",
+      "singleEntry": "Valid for one entry only",
+      "nonRefundable": "NON-REFUNDABLE",
+      "yearRange": "1920 ✦ 2025"
+    },
+    "models": {
+      "classic": {
+        "name": "Classic",
+        "description": "Traditional design with badge and QR code",
+        "features": {
+          "0": "Star badge",
+          "1": "Framed QR Code",
+          "2": "Micro-text security"
+        }
+      },
+      "modern": {
+        "name": "Modern",
+        "description": "Sleek and contemporary design",
+        "features": {
+          "0": "Flat design",
+          "1": "Rounded borders",
+          "2": "Modern icons"
+        }
+      },
+      "elegant": {
+        "name": "Elegant",
+        "description": "Sophistication and luxury",
+        "features": {
+          "0": "Dark palette",
+          "1": "Golden details",
+          "2": "Luxurious typography"
+        }
+      },
+      "minimal": {
+        "name": "Minimalist",
+        "description": "Simplicity and clarity",
+        "features": {
+          "0": "Black and white",
+          "1": "Generous spaces",
+          "2": "Clear typography"
+        }
+      },
+      "gradient": {
+        "name": "Gradient",
+        "description": "Vibrant gradient colors",
+        "features": {
+          "0": "Smooth gradients",
+          "1": "Vivid colors",
+          "2": "3D effect"
+        }
+      },
+      "neon": {
+        "name": "Neon",
+        "description": "Luminous cyberpunk style",
+        "features": {
+          "0": "Luminous effects",
+          "1": "Neon outlines",
+          "2": "Dark background"
+        }
+      },
+      "vintage": {
+        "name": "Vintage",
+        "description": "1950s retro style",
+        "features": {
+          "0": "Sepia tones",
+          "1": "Classic ornaments",
+          "2": "Aged paper"
+        }
+      },
+      "corporate": {
+        "name": "Corporate",
+        "description": "Professional and formal",
+        "features": {
+          "0": "Straight lines",
+          "1": "Sober colors",
+          "2": "Formal layout"
+        }
+      }
+    }
+  },
+  "ticketPreviewModal": {
+    "warn": {
+      "nullModelId": "TicketPreviewModal: ticketModel or currentPreviewModelId is null/undefined."
+    },
+    "mock": {
+      "categoryName": "Example Category"
+    }
+  }
+}

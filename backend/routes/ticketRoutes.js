@@ -6,7 +6,8 @@ const {
     getMyTickets,
     getTicketById,
     deleteTicket,
-    shareTicket // Import the new shareTicket function
+    shareTicket, // Import the new shareTicket function
+    validateTicket // Import the new validateTicket function
 } = require('../controllers/ticketController');
 const { protect } = require('../middleware/authMiddleware');
 
@@ -16,6 +17,8 @@ router.use(protect);
 router.route('/')
     .get(getAllTickets) // Devrait être réservé aux admins
     .post(createTicket);
+
+router.post('/validate', validateTicket); // New route for validating tickets
 
 router.get('/mytickets', getMyTickets);
 

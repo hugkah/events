@@ -1,105 +1,96 @@
-import React, { useState, useEffect, useContext } from 'react';
+import { Avatar, Icon } from '@rneui/base';
+import * as ImagePicker from 'expo-image-picker';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
+import { useContext, useEffect, useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  Alert,
   ActivityIndicator,
-  SafeAreaView,
-  TextInput,
+  Alert,
+  Animated,
   Image,
   Modal,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { Avatar, Icon } from '@rneui/base';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BootstrapColors } from '../constant/couleur';
-import { auth, db, storageRef as storage } from '../utils/mockFirebase';
-import * as ImagePicker from 'expo-image-picker';
-import { useRouter } from 'expo-router';
+import { darkTheme, lightTheme } from '../constant/theme';
+import { useAuth } from '../context/AuthContext';
 import { ThemeContext } from '../context/ThemeContext';
-import { lightTheme, darkTheme } from '../constant/theme';
-
-interface UserProfile {
-  uid: string;
-  displayName: string;
-  email: string;
-  photoURL: string | null;
-  phoneNumber?: string;
-  createdAt?: any;
-  firstName?: string;
-  lastName?: string;
-  bio?: string;
-}
+import { useUserProfile } from '../hooks/useUserProfile';
+import * as authService from '../services/authService';
+import userService from '../services/userService';
 
 const ProfileScreen = ({ navigation }: any) => {
   const { theme } = useContext(ThemeContext);
   const currentTheme = theme === 'light' ? lightTheme : darkTheme;
-  const styles = getStyles(currentTheme);
-
+  const insets = useSafeAreaInsets();
+  const styles = getStyles(currentTheme, insets);
+  const { user, loading: userLoading, refreshProfile } = useUserProfile();
+  const { signOut: authSignOut } = useAuth();
+  
   const router = useRouter();
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [editing, setEditing] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [imageModalVisible, setImageModalVisible] = useState(false);
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  
   const [formData, setFormData] = useState({
-    displayName: '',
     firstName: '',
     lastName: '',
-    bio: '',
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
   });
 
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+
   useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged(async (user) => {
-      if (user) {
-        await fetchUserData(user);
-      } else {
-        setUser(null);
-        setLoading(false);
-      }
-    });
-    return unsubscribe;
+    if (user) {
+      setFormData({
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: '',
+      });
+    }
+  }, [user]);
+
+  useEffect(() => {
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 500,
+      useNativeDriver: true,
+    }).start();
   }, []);
 
-  const fetchUserData = async (firebaseUser: any) => {
-    try {
-      const userData: UserProfile = { uid: firebaseUser.uid, displayName: firebaseUser.displayName || '', email: firebaseUser.email, photoURL: firebaseUser.photoURL, phoneNumber: firebaseUser.phoneNumber };
-      const userDoc = await db.collection('users').doc(firebaseUser.uid).get();
-      if (userDoc.exists) {
-        const additionalData = userDoc.data();
-        userData.firstName = additionalData.firstName;
-        userData.lastName = additionalData.lastName;
-        userData.bio = additionalData.bio;
-        userData.createdAt = additionalData.createdAt;
-      }
-      setUser(userData);
-      setFormData({ displayName: userData.displayName || '', firstName: userData.firstName || '', lastName: userData.lastName || '', bio: userData.bio || '', currentPassword: '', newPassword: '', confirmPassword: '' });
-    } catch (error) {
-      console.error('Error fetching user data:', error);
-      Alert.alert('Erreur', 'Impossible de charger les données du profil');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleImagePicker = async () => {
+    console.log('handleImagePicker: Camera icon pressed.');
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
       Alert.alert('Permission requise', 'Désolé, nous avons besoin de la permission d\'accéder à votre galerie pour changer la photo de profil.');
       return;
     }
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [1, 1], quality: 0.8 });
+      const result = await ImagePicker.launchImageLibraryAsync({ 
+        mediaTypes: ImagePicker.MediaTypeOptions.Images, 
+        allowsEditing: true, 
+        aspect: [1, 1], 
+        quality: 0.8 
+      });
       if (!result.canceled && result.assets && result.assets[0].uri) {
         setSelectedImage(result.assets[0].uri);
         setImageModalVisible(true);
       }
     } catch (error) {
+      console.error('handleImagePicker error', error);
       Alert.alert('Erreur', 'Impossible de sélectionner une image');
     }
   };
@@ -107,7 +98,6 @@ const ProfileScreen = ({ navigation }: any) => {
   const handleValidateImage = async () => {
     if (selectedImage) {
       await uploadProfileImage(selectedImage);
-      setImageModalVisible(false);
     }
   };
 
@@ -115,18 +105,22 @@ const ProfileScreen = ({ navigation }: any) => {
     if (!user) return;
     setUploading(true);
     try {
-      const response = await fetch(uri);
-      const blob = await response.blob();
-      const storageRef = storage.ref(`profileImages/${user.uid}`);
-      const snapshot = await storageRef.put(blob);
-      const downloadURL = await snapshot.ref.getDownloadURL();
-      // await auth.currentUser!.updateProfile({ photoURL: downloadURL });
-      await db.collection('users').doc(user.uid).update({ photoURL: downloadURL, updatedAt: new Date() });
-      setUser(prev => prev ? { ...prev, photoURL: downloadURL } : null);
+      const formData = new FormData();
+      const filename = uri.split('/').pop()!;
+      const match = /\.(\w+)$/.exec(filename);
+      const type = match ? `image/${match[1]}` : `image`;
+      
+      formData.append('photo', { uri, name: filename, type } as any);
+
+      await userService.uploadProfileImage(user.id, formData);
+      
+      refreshProfile();
+      setImageModalVisible(false);
       setSelectedImage(null);
-      Alert.alert('Succès', 'Photo de profil mise à jour avec succès!');
+      Alert.alert('Succès', 'Votre photo de profil a été mise à jour.');
     } catch (error) {
-      Alert.alert('Erreur', 'Impossible de mettre à jour la photo de profil');
+      console.error('uploadProfileImage error', error);
+      Alert.alert('Erreur', 'Impossible de mettre à jour la photo de profil.');
     } finally {
       setUploading(false);
     }
@@ -135,25 +129,107 @@ const ProfileScreen = ({ navigation }: any) => {
   const handleSaveProfile = async () => {
     if (!user) return;
     try {
-      // await auth.currentUser!.updateProfile({ displayName: formData.displayName });
-      await db.collection('users').doc(user.uid).update({ firstName: formData.firstName, lastName: formData.lastName, bio: formData.bio, updatedAt: new Date() });
-      setUser(prev => prev ? { ...prev, displayName: formData.displayName, firstName: formData.firstName, lastName: formData.lastName, bio: formData.bio } : null);
+      await userService.updateUserProfile(user.id, { 
+        first_name: formData.firstName, 
+        last_name: formData.lastName 
+      });
+      Alert.alert('Succès', 'Votre profil a été mis à jour.');
+      refreshProfile();
       setEditing(false);
-      Alert.alert('Succès', 'Profil mis à jour avec succès!');
     } catch (error) {
-      Alert.alert('Erreur', 'Impossible de mettre à jour le profil');
+      Alert.alert('Erreur', 'Impossible de mettre à jour le profil.');
+      console.error('handleSaveProfile error', error);
     }
   };
 
   const handleChangePassword = async () => {
-    // ... (logic)
+    if (!user) return;
+    const { currentPassword, newPassword, confirmPassword } = formData;
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      Alert.alert('Erreur', 'Veuillez remplir tous les champs de mot de passe.');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      Alert.alert('Erreur', 'Le nouveau mot de passe et la confirmation ne correspondent pas.');
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      Alert.alert('Erreur', 'Le mot de passe doit contenir au moins 6 caractères.');
+      return;
+    }
+
+    try {
+      await authService.changePassword(user.id, currentPassword, newPassword);
+      Alert.alert('Succès', 'Votre mot de passe a été modifié.');
+      setFormData(p => ({ ...p, currentPassword: '', newPassword: '', confirmPassword: '' }));
+      setShowPasswordForm(false);
+    } catch (error) {
+      Alert.alert('Erreur', 'Impossible de modifier le mot de passe.');
+      console.error('handleChangePassword error', error);
+    }
   };
 
-  const handleSignOut = () => {
-    // ... (logic)
+  const handleSignOut = async () => {
+    Alert.alert(
+      'Se déconnecter',
+      'Êtes-vous sûr de vouloir vous déconnecter ?',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Déconnexion',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await authSignOut();
+              router.replace('/(auth)/login');
+            } catch (error) {
+              console.error('logout error', error);
+            }
+          },
+        },
+      ]
+    );
   };
 
-  if (loading) {
+  const handleDeleteAccount = async () => {
+    if (!user) return;
+  
+    Alert.alert(
+      'Supprimer le compte',
+      'Êtes-vous sûr de vouloir supprimer votre compte ? Cette action est irréversible.',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Supprimer',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await userService.deleteAccount(user.id);
+              Alert.alert('Succès', 'Votre compte a été supprimé.');
+              handleSignOut();
+            } catch (error) {
+              Alert.alert('Erreur', 'Impossible de supprimer le compte.');
+              console.error('handleDeleteAccount error', error);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('fr-FR', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
+  };
+
+  if (userLoading) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.loadingContainer}>
@@ -166,161 +242,668 @@ const ProfileScreen = ({ navigation }: any) => {
 
   if (!user) {
     return (
-        <SafeAreaView style={styles.container}>
-            <View style={styles.errorContainer}>
-                <Icon name="account-off" type="material-community" size={60} color={currentTheme.textColor} style={{opacity: 0.7}}/>
-                <Text style={styles.errorTitle}>Non connecté</Text>
-                <Text style={styles.errorText}>Veuillez vous connecter pour accéder à votre profil</Text>
-                <TouchableOpacity style={styles.loginButton} onPress={() => router.replace('/(auth)/login')}> 
-                    <Text style={styles.loginButtonText}>Se connecter</Text>
-                </TouchableOpacity>
-            </View>
-        </SafeAreaView>
+      <SafeAreaView style={styles.container}>
+        <View style={styles.loadingContainer}>
+          <Text style={styles.loadingText}>Utilisateur non trouvé.</Text>
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-            <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-                <Icon name="arrow-left" type="material-community" color={currentTheme.headerTextColor} size={24} />
+    <View style={styles.container}>
+      {/* SafeAreaView pour la zone sûre en haut */}
+      <SafeAreaView style={{ backgroundColor: currentTheme.headerColor }} />
+      
+      {/* Header fixe avec bordures arrondies visibles */}
+      <View style={[styles.header, { paddingTop: insets.top }]}>
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+          <Icon name="arrow-left" type="material-community" color={currentTheme.headerTextColor} size={24} />
+        </TouchableOpacity>
+        <Text style={[styles.headerTitle, { color: currentTheme.headerTextColor }]}>Profil</Text>
+        <TouchableOpacity style={styles.editButton} onPress={() => setEditing(!editing)}>
+          <Icon name={editing ? "check" : "pencil"} type="material-community" color={currentTheme.headerTextColor} size={24} />
+        </TouchableOpacity>
+      </View>
+
+      {/* Contenu scrollable */}
+      <ScrollView 
+        style={styles.scrollView} 
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
+          {/* Carte de profil circulaire */}
+          <View style={styles.profileCard}>
+            <TouchableOpacity onPress={handleImagePicker} style={styles.avatarContainer}>
+              <Avatar
+                size={120}
+                rounded
+                source={user.photo_url ? { uri: user.photo_url } : require('../img/paster.jpg')}
+                containerStyle={styles.avatar}
+              >
+                <View style={styles.cameraIconContainer}>
+                  <Icon name="camera" type="material-community" color="#FFFFFF" size={20} />
+                </View>
+              </Avatar>
             </TouchableOpacity>
-            <Text style={styles.headerTitle}>Mon Profil</Text>
-            <TouchableOpacity style={styles.editButton} onPress={() => setEditing(!editing)}>
-                <Text style={styles.editButtonText}>{editing ? 'Annuler' : 'Modifier'}</Text>
-            </TouchableOpacity>
+            
+            <View style={styles.profileInfo}>
+              {editing ? (
+                <>
+                  {/* Champ Prénom avec contour */}
+                  <View style={styles.inputContainer}>
+                    <TextInput
+                      style={[styles.input, styles.nameInput]}
+                      placeholder="Prénom"
+                      placeholderTextColor={currentTheme.textColor}
+                      value={formData.firstName}
+                      onChangeText={(text) => setFormData({ ...formData, firstName: text })}
+                    />
+                  </View>
+                  
+                  {/* Champ Nom avec contour */}
+                  <View style={styles.inputContainer}>
+                    <TextInput
+                      style={[styles.input, styles.nameInput]}
+                      placeholder="Nom"
+                      placeholderTextColor={currentTheme.textColor}
+                      value={formData.lastName}
+                      onChangeText={(text) => setFormData({ ...formData, lastName: text })}
+                    />
+                  </View>
+                  
+                  <TouchableOpacity 
+                    style={styles.saveProfileButton} 
+                    onPress={handleSaveProfile}
+                  >
+                    <Text style={styles.saveProfileButtonText}>Enregistrer</Text>
+                  </TouchableOpacity>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.name}>
+                    {user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.email}
+                  </Text>
+                  <Text style={styles.email}>{user.email}</Text>
+                  {user.createdAt && (
+                    <View style={styles.joinedContainer}>
+                      <Icon name="calendar" type="material-community" size={14} color={currentTheme.textColor} />
+                      <Text style={styles.joinedText}>
+                        Membre depuis {formatDate(user.createdAt)}
+                      </Text>
+                    </View>
+                  )}
+                </>
+              )}
+            </View>
+          </View>
+
+          {/* Section Sécurité - Style carte arrondie */}
+          <View style={styles.sectionCard}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionIconContainer}>
+                <Icon name="shield-check" type="material-community" color={BootstrapColors.primary} size={22} />
+              </View>
+              <Text style={styles.sectionTitle}>Sécurité</Text>
+            </View>
+            
+            {!showPasswordForm ? (
+              <View style={styles.securityOverview}>
+                <Text style={styles.securityDescription}>
+                  Protégez votre compte avec un mot de passe sécurisé
+                </Text>
+                <TouchableOpacity
+                  style={styles.primaryActionButton}
+                  onPress={() => setShowPasswordForm(true)}
+                >
+                  <LinearGradient
+                    colors={[BootstrapColors.primary, BootstrapColors.info]}
+                    style={StyleSheet.absoluteFill}
+                  />
+                  <Icon name="key" type="material-community" color="#FFFFFF" size={20} />
+                  <Text style={styles.primaryActionButtonText}>Changer le mot de passe</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={styles.passwordForm}>
+                <View style={styles.formHeader}>
+                  <TouchableOpacity
+                    style={styles.backButtonSmall}
+                    onPress={() => setShowPasswordForm(false)}
+                  >
+                    <Icon name="arrow-left" type="material-community" size={20} color={currentTheme.textColor} />
+                  </TouchableOpacity>
+                  <Text style={styles.formTitle}>Nouveau mot de passe</Text>
+                </View>
+                
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Mot de passe actuel</Text>
+                  <View style={styles.inputContainer}>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Entrez votre mot de passe actuel"
+                      placeholderTextColor={currentTheme.textColor}
+                      secureTextEntry
+                      value={formData.currentPassword}
+                      onChangeText={(text) => setFormData({ ...formData, currentPassword: text })}
+                    />
+                  </View>
+                </View>
+                
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Nouveau mot de passe</Text>
+                  <View style={styles.inputContainer}>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Entrez le nouveau mot de passe"
+                      placeholderTextColor={currentTheme.textColor}
+                      secureTextEntry
+                      value={formData.newPassword}
+                      onChangeText={(text) => setFormData({ ...formData, newPassword: text })}
+                    />
+                  </View>
+                </View>
+                
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Confirmer le mot de passe</Text>
+                  <View style={styles.inputContainer}>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Confirmez le nouveau mot de passe"
+                      placeholderTextColor={currentTheme.textColor}
+                      secureTextEntry
+                      value={formData.confirmPassword}
+                      onChangeText={(text) => setFormData({ ...formData, confirmPassword: text })}
+                    />
+                  </View>
+                </View>
+                
+                <TouchableOpacity
+                  style={styles.saveButton}
+                  onPress={handleChangePassword}
+                >
+                  <LinearGradient
+                    colors={[BootstrapColors.success, '#28a745']}
+                    style={styles.saveButtonGradient}
+                  >
+                    <Text style={styles.saveButtonText}>Mettre à jour</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+
+          {/* Section Actions - Style liste moderne */}
+          <View style={styles.sectionCard}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionIconContainer}>
+                <Icon name="cog" type="material-community" color={BootstrapColors.primary} size={22} />
+              </View>
+              <Text style={styles.sectionTitle}>Paramètres</Text>
+            </View>
+            
+            <View style={styles.actionsList}>
+              <TouchableOpacity 
+                style={styles.actionItem}
+                onPress={handleSignOut}
+              >
+                <View style={[styles.actionIconContainer, { backgroundColor: 'rgba(255, 59, 48, 0.1)' }]}>
+                  <Icon name="logout" type="material-community" color="#FF3B30" size={20} />
+                </View>
+                <View style={styles.actionContent}>
+                  <Text style={styles.actionTitle}>Se déconnecter</Text>
+                  <Text style={styles.actionDescription}>Déconnectez-vous de votre compte</Text>
+                </View>
+                <Icon name="chevron-right" type="material-community" color={currentTheme.textColor} size={20} />
+              </TouchableOpacity>
+
+              <TouchableOpacity 
+                style={styles.actionItem}
+                onPress={handleDeleteAccount}
+              >
+                <View style={[styles.actionIconContainer, { backgroundColor: 'rgba(255, 59, 48, 0.1)' }]}>
+                  <Icon name="delete-outline" type="material-community" color="#FF3B30" size={20} />
+                </View>
+                <View style={styles.actionContent}>
+                  <Text style={styles.actionTitle}>Supprimer le compte</Text>
+                  <Text style={styles.actionDescription}>Action irréversible</Text>
+                </View>
+                <Icon name="chevron-right" type="material-community" color="#FF3B30" size={20} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Section Infos App - Style badge */}
+          <View style={styles.infoBadge}>
+            <Icon name="information-outline" type="material-community" color={currentTheme.textColor} size={16} />
+            <Text style={styles.infoText}>Version 1.0.0</Text>
+          </View>
+        </Animated.View>
+      </ScrollView>
+
+      {/* Modal Image Preview */}
+      <Modal
+        visible={imageModalVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setImageModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: currentTheme.cardBackground }]}>
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: currentTheme.textColor }]}>
+                Prévisualisation
+              </Text>
+              <TouchableOpacity onPress={() => setImageModalVisible(false)}>
+                <Icon name="close" type="material-community" color={currentTheme.textColor} size={24} />
+              </TouchableOpacity>
+            </View>
+            
+            {selectedImage && (
+              <Image source={{ uri: selectedImage }} style={styles.modalImage} />
+            )}
+            
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.modalButtonSecondary]}
+                onPress={() => setImageModalVisible(false)}
+                disabled={uploading}
+              >
+                <Text style={[styles.modalButtonText, { color: BootstrapColors.secondary }]}>
+                  Annuler
+                </Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity
+                style={[styles.modalButton, styles.modalButtonPrimary]}
+                onPress={handleValidateImage}
+                disabled={uploading}
+              >
+                {uploading ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Text style={[styles.modalButtonText, { color: '#FFFFFF' }]}>
+                    Utiliser cette photo
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
-
-        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-            <View style={styles.section}>
-                <View style={styles.avatarContainer}>
-                    <Avatar size={120} rounded source={{ uri: user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || user.email)}&background=0D8ABC&color=fff` }} containerStyle={styles.avatar} />
-                    <TouchableOpacity style={styles.changePhotoButton} onPress={handleImagePicker} disabled={uploading}>
-                        {uploading ? <ActivityIndicator size="small" color={BootstrapColors.light} /> : <Icon name="camera" type="material-community" size={20} color={BootstrapColors.light} />}
-                    </TouchableOpacity>
-                </View>
-                <Text style={styles.userName}>{user.displayName || 'Utilisateur'}</Text>
-                <Text style={styles.userEmail}>{user.email}</Text>
-                {user.createdAt && <Text style={styles.memberSince}>Membre depuis {user.createdAt.toDate().toLocaleDateString('fr-FR')}</Text>}
-            </View>
-
-            <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Informations personnelles</Text>
-                <View style={styles.inputGroup}>
-                    <Text style={styles.label}>Nom d'affichage</Text>
-                    {editing ? <TextInput style={styles.input} value={formData.displayName} onChangeText={(text) => setFormData(p => ({...p, displayName: text}))} placeholder="Votre nom d'affichage"/> : <Text style={styles.infoText}>{user.displayName || 'Non défini'}</Text>}
-                </View>
-                <View style={styles.row}>
-                    <View style={[styles.inputGroup, { flex: 1 }]}>
-                        <Text style={styles.label}>Prénom</Text>
-                        {editing ? <TextInput style={styles.input} value={formData.firstName} onChangeText={(text) => setFormData(p => ({...p, firstName: text}))} placeholder="Votre prénom"/> : <Text style={styles.infoText}>{user.firstName || 'Non défini'}</Text>}
-                    </View>
-                    <View style={styles.spacer} />
-                    <View style={[styles.inputGroup, { flex: 1 }]}>
-                        <Text style={styles.label}>Nom</Text>
-                        {editing ? <TextInput style={styles.input} value={formData.lastName} onChangeText={(text) => setFormData(p => ({...p, lastName: text}))} placeholder="Votre nom"/> : <Text style={styles.infoText}>{user.lastName || 'Non défini'}</Text>}
-                    </View>
-                </View>
-                <View style={styles.inputGroup}>
-                    <Text style={styles.label}>Bio</Text>
-                    {editing ? <TextInput style={[styles.input, styles.textArea]} value={formData.bio} onChangeText={(text) => setFormData(p => ({...p, bio: text}))} placeholder="Décrivez-vous en quelques mots..." multiline/> : <Text style={styles.infoText}>{user.bio || 'Aucune bio'}</Text>}
-                </View>
-                {editing && <TouchableOpacity style={styles.saveButton} onPress={handleSaveProfile}><Text style={styles.saveButtonText}>Enregistrer les modifications</Text></TouchableOpacity>}
-            </View>
-
-            <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Sécurité</Text>
-                <View style={styles.inputGroup}>
-                    <Text style={styles.label}>Mot de passe actuel</Text>
-                    <TextInput style={styles.input} value={formData.currentPassword} onChangeText={(text) => setFormData(p => ({...p, currentPassword: text}))} placeholder="Entrez votre mot de passe actuel" secureTextEntry/>
-                </View>
-                <View style={styles.inputGroup}>
-                    <Text style={styles.label}>Nouveau mot de passe</Text>
-                    <TextInput style={styles.input} value={formData.newPassword} onChangeText={(text) => setFormData(p => ({...p, newPassword: text}))} placeholder="Entrez le nouveau mot de passe" secureTextEntry/>
-                </View>
-                <View style={styles.inputGroup}>
-                    <Text style={styles.label}>Confirmer le mot de passe</Text>
-                    <TextInput style={styles.input} value={formData.confirmPassword} onChangeText={(text) => setFormData(p => ({...p, confirmPassword: text}))} placeholder="Confirmez le nouveau mot de passe" secureTextEntry/>
-                </View>
-                <TouchableOpacity style={styles.changePasswordButton} onPress={handleChangePassword}><Text style={styles.changePasswordButtonText}>Changer le mot de passe</Text></TouchableOpacity>
-            </View>
-
-            <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Actions</Text>
-                <TouchableOpacity style={styles.actionButton} onPress={handleSignOut}><Icon name="logout" type="material-community" color={BootstrapColors.danger} size={20} /><Text style={[styles.actionButtonText, { color: BootstrapColors.danger }]}>Se déconnecter</Text></TouchableOpacity>
-                <TouchableOpacity style={[styles.actionButton, { marginTop: 10 }]} onPress={() => Alert.alert('Suppression de compte', 'Cette fonctionnalité sera disponible prochainement.')}><Icon name="delete" type="material-community" color={currentTheme.textColor} style={{opacity: 0.7}} size={20} /><Text style={[styles.actionButtonText, { color: currentTheme.textColor, opacity: 0.7 }]}>Supprimer le compte</Text></TouchableOpacity>
-            </View>
-        </ScrollView>
-
-        <Modal visible={imageModalVisible} transparent={true} animationType="slide" onRequestClose={() => setImageModalVisible(false)}>
-            <View style={styles.modalContainer}>
-                <View style={styles.modalContent}>
-                    <Text style={styles.modalTitle}>Confirmer la photo</Text>
-                    <View style={styles.imagePreviewContainer}>
-                        {selectedImage && <Image source={{ uri: selectedImage }} style={styles.imagePreview} resizeMode="cover"/>}
-                    </View>
-                    <Text style={styles.modalText}>Voulez-vous utiliser cette photo comme photo de profil ?</Text>
-                    <View style={styles.modalButtons}>
-                        <TouchableOpacity style={[styles.modalButton, styles.cancelButton]} onPress={() => setImageModalVisible(false)}><Text style={styles.cancelButtonText}>Annuler</Text></TouchableOpacity>
-                        <TouchableOpacity style={[styles.modalButton, styles.validateButton]} onPress={handleValidateImage} disabled={uploading}>
-                            {uploading ? <ActivityIndicator size="small" color={BootstrapColors.light} /> : <Text style={styles.validateButtonText}>Valider</Text>}
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            </View>
-        </Modal>
-    </SafeAreaView>
+      </Modal>
+    </View>
   );
 };
 
-const getStyles = (currentTheme: any) => StyleSheet.create({
-    container: { flex: 1, backgroundColor: currentTheme.backgroundColor },
-    loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-    loadingText: { marginTop: 15, fontSize: 16, color: currentTheme.textColor },
-    errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-    errorTitle: { fontSize: 20, fontWeight: 'bold', color: currentTheme.textColor, opacity: 0.8, marginTop: 20, marginBottom: 10 },
-    errorText: { fontSize: 16, color: currentTheme.textColor, opacity: 0.7, textAlign: 'center', marginBottom: 20 },
-    loginButton: { backgroundColor: BootstrapColors.primary, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 8 },
-    loginButtonText: { color: BootstrapColors.light, fontSize: 16, fontWeight: 'bold' },
-    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 15, backgroundColor: currentTheme.headerColor, borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
-    backButton: { padding: 8, marginTop:20, borderRadius: 25, backgroundColor: 'rgba(255, 255, 255, 0.2)' },
-    headerTitle: { fontSize: 18, fontWeight: 'bold', color: currentTheme.headerTextColor, marginTop:20 },
-    editButton: { padding: 8, marginTop:20 },
-    editButtonText: { color: currentTheme.headerTextColor, fontSize: 14, fontWeight: '600' },
-    scrollView: { flex: 1 },
-    section: { backgroundColor: currentTheme.cardBackground, marginHorizontal: 20, marginTop: 20, padding: 20, borderRadius: 16, alignItems: 'center' },
-    avatarContainer: { position: 'relative', marginBottom: 15 },
-    avatar: { borderWidth: 3, borderColor: BootstrapColors.primary },
-    changePhotoButton: { position: 'absolute', bottom: 5, right: 5, backgroundColor: BootstrapColors.primary, width: 36, height: 36, borderRadius: 18, justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: currentTheme.cardBackground },
-    userName: { fontSize: 24, fontWeight: 'bold', color: currentTheme.textColor, marginBottom: 5, textAlign: 'center' },
-    userEmail: { fontSize: 16, color: currentTheme.textColor, opacity: 0.7, marginBottom: 5, textAlign: 'center' },
-    memberSince: { fontSize: 14, color: currentTheme.textColor, opacity: 0.6, fontStyle: 'italic' },
-    sectionTitle: { fontSize: 18, fontWeight: 'bold', color: currentTheme.textColor, marginBottom: 20, alignSelf: 'flex-start' },
-    inputGroup: { marginBottom: 16, width: '100%' },
-    label: { fontSize: 14, fontWeight: '600', color: currentTheme.textColor, marginBottom: 6 },
-    input: { backgroundColor: currentTheme.backgroundColor, borderWidth: 1, borderColor: currentTheme.borderColor, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: currentTheme.textColor },
-    textArea: { height: 80, textAlignVertical: 'top' },
-    infoText: { fontSize: 16, color: currentTheme.textColor, paddingVertical: 8 },
-    row: { flexDirection: 'row', justifyContent: 'space-between', width: '100%' },
-    spacer: { width: 12 },
-    saveButton: { backgroundColor: BootstrapColors.success, paddingVertical: 14, borderRadius: 10, alignItems: 'center', marginTop: 10, width: '100%' },
-    saveButtonText: { color: BootstrapColors.light, fontSize: 16, fontWeight: 'bold' },
-    changePasswordButton: { backgroundColor: BootstrapColors.warning, paddingVertical: 14, borderRadius: 10, alignItems: 'center', marginTop: 10, width: '100%' },
-    changePasswordButtonText: { color: BootstrapColors.black, fontSize: 16, fontWeight: 'bold' },
-    actionButton: { flexDirection: 'row', alignItems: 'center', padding: 15, backgroundColor: currentTheme.backgroundColor, borderRadius: 10, borderWidth: 1, borderColor: currentTheme.borderColor },
-    actionButtonText: { fontSize: 16, fontWeight: '600', marginLeft: 10 },
-    modalContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0, 0, 0, 0.5)' },
-    modalContent: { backgroundColor: currentTheme.cardBackground, borderRadius: 20, padding: 25, width: '90%', alignItems: 'center' },
-    modalTitle: { fontSize: 20, fontWeight: 'bold', color: currentTheme.textColor, marginBottom: 15 },
-    imagePreviewContainer: { width: 200, height: 200, borderRadius: 100, overflow: 'hidden', marginVertical: 15, borderWidth: 3, borderColor: BootstrapColors.primary },
-    imagePreview: { width: '100%', height: '100%' },
-    modalText: { fontSize: 16, color: currentTheme.textColor, opacity: 0.8, textAlign: 'center', marginBottom: 20 },
-    modalButtons: { flexDirection: 'row', justifyContent: 'space-between', width: '100%' },
-    modalButton: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center', marginHorizontal: 5 },
-    cancelButton: { backgroundColor: BootstrapColors.secondary },
-    validateButton: { backgroundColor: BootstrapColors.success },
-    cancelButtonText: { color: BootstrapColors.light, fontSize: 16, fontWeight: 'bold' },
-    validateButtonText: { color: BootstrapColors.light, fontSize: 16, fontWeight: 'bold' },
+const getStyles = (currentTheme: any, insets: any) => StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: currentTheme.backgroundColor,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 40,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: currentTheme.textColor,
+  },
+  // Header fixe - Structure modifiée
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+    backgroundColor: currentTheme.headerColor,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+    minHeight: 60,
+    // Ombre pour mieux voir les bordures arrondies
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
+    // Important: Pour que les bordures arrondies soient visibles
+    overflow: 'hidden',
+  },
+  backButton: {
+    padding: 8,
+    borderRadius: 25,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  editButton: {
+    padding: 8,
+    borderRadius: 25,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 30,
+  },
+  // Profile Card - Circular design
+  profileCard: {
+    alignItems: 'center',
+    marginBottom: 30,
+  },
+  avatarContainer: {
+    position: 'relative',
+    marginBottom: 20,
+  },
+  avatar: {
+    borderWidth: 4,
+    borderColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 15,
+    elevation: 10,
+  },
+  cameraIconContainer: {
+    position: 'absolute',
+    bottom: 5,
+    right: 5,
+    backgroundColor: BootstrapColors.primary,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+  },
+  profileInfo: {
+    alignItems: 'center',
+    width: '100%',
+  },
+  name: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: currentTheme.textColor,
+    marginBottom: 5,
+    textAlign: 'center',
+  },
+  email: {
+    fontSize: 16,
+    color: currentTheme.textColor,
+    marginBottom: 10,
+    textAlign: 'center',
+  },
+  joinedContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 5,
+    backgroundColor: 'rgba(0, 122, 255, 0.08)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  joinedText: {
+    fontSize: 12,
+    color: currentTheme.textColor,
+    marginLeft: 5,
+    fontWeight: '500',
+  },
+  // Conteneur pour les inputs avec contour
+  inputContainer: {
+    width: '80%',
+    marginBottom: 15,
+    borderWidth: 2,
+    borderColor: BootstrapColors.primary,
+    borderRadius: 12,
+    backgroundColor: currentTheme.inputBackground,
+    overflow: 'hidden',
+  },
+  input: {
+    fontSize: 16,
+    color: currentTheme.textColor,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  nameInput: {
+    textAlign: 'center',
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  saveProfileButton: {
+    marginTop: 10,
+    backgroundColor: BootstrapColors.primary,
+    paddingHorizontal: 25,
+    paddingVertical: 12,
+    borderRadius: 25,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  saveProfileButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  // Section Card - Rounded card design
+  sectionCard: {
+    backgroundColor: currentTheme.cardBackground,
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: currentTheme.borderColor,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  sectionIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0, 122, 255, 0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: currentTheme.textColor,
+  },
+  // Security Section
+  securityOverview: {
+    alignItems: 'center',
+  },
+  securityDescription: {
+    fontSize: 14,
+    color: currentTheme.textColor,
+    textAlign: 'center',
+    marginBottom: 20,
+    lineHeight: 20,
+  },
+  primaryActionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 15,
+    overflow: 'hidden',
+    paddingHorizontal: 25,
+    paddingVertical: 15,
+    width: '100%',
+    justifyContent: 'center',
+  },
+  primaryActionButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    marginLeft: 10,
+  },
+  // Password Form
+  passwordForm: {
+    paddingTop: 10,
+  },
+  formHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  backButtonSmall: {
+    padding: 5,
+    marginRight: 10,
+  },
+  formTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: currentTheme.textColor,
+  },
+  inputGroup: {
+    marginBottom: 15,
+  },
+  inputLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: currentTheme.textColor,
+    marginBottom: 8,
+  },
+  saveButton: {
+    marginTop: 10,
+    borderRadius: 15,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  saveButtonGradient: {
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  // Actions List
+  actionsList: {
+    marginTop: 5,
+  },
+  actionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: currentTheme.borderColor,
+  },
+  actionIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 15,
+  },
+  actionContent: {
+    flex: 1,
+  },
+  actionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: currentTheme.textColor,
+    marginBottom: 4,
+  },
+  actionDescription: {
+    fontSize: 12,
+    color: currentTheme.textColor,
+  },
+  // Info Badge
+  infoBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: currentTheme.inputBackground,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    alignSelf: 'center',
+    marginTop: 10,
+  },
+  infoText: {
+    fontSize: 12,
+    color: currentTheme.textColor,
+    marginLeft: 8,
+    fontWeight: '500',
+  },
+  // Modal
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalContent: {
+    width: '100%',
+    borderRadius: 25,
+    overflow: 'hidden',
+    padding: 0,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: currentTheme.borderColor,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  modalImage: {
+    width: '100%',
+    height: 300,
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    padding: 20,
+  },
+  modalButton: {
+    flex: 1,
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginHorizontal: 5,
+  },
+  modalButtonSecondary: {
+    backgroundColor: currentTheme.inputBackground,
+  },
+  modalButtonPrimary: {
+    backgroundColor: BootstrapColors.primary,
+  },
+  modalButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
 });
 
 export default ProfileScreen;

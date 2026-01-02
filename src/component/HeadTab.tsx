@@ -2,9 +2,10 @@ import { useNavigation } from '@react-navigation/native';
 import { Icon } from '@rneui/base';
 import React, { useContext } from 'react';
 import { StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BootstrapColors } from '../constant/couleur';
+import { darkTheme, lightTheme } from '../constant/theme';
 import { ThemeContext } from '../context/ThemeContext';
-import { lightTheme, darkTheme } from '../constant/theme';
 
 interface Props {
     title?: string;
@@ -20,6 +21,7 @@ const Head: React.FC<Props> = (props) => {
     const { theme } = useContext(ThemeContext);
     const currentTheme = theme === 'light' ? lightTheme : darkTheme;
     const styles = getStyles(currentTheme);
+    const insets = useSafeAreaInsets();
 
     const navigation = useNavigation();
     
@@ -33,8 +35,8 @@ const Head: React.FC<Props> = (props) => {
     
     return(
     <>
-        <View style={styles.contenair} >
-            <StatusBar backgroundColor={currentTheme.headerColor} />
+        <View style={[styles.contenair, { paddingTop: insets.top }]} >
+            <StatusBar backgroundColor={currentTheme.headerColor} barStyle={theme === 'light' ? 'dark-content' : 'light-content'} />
             
             <View style={styles.headerTop}>
                 {props.showBackButton ? (
@@ -78,18 +80,17 @@ const Head: React.FC<Props> = (props) => {
 
 const getStyles = (currentTheme: any) => StyleSheet.create({
     contenair: {
-        height: '20%',
+        height: '15%',
         backgroundColor: currentTheme.headerColor,
         borderBottomLeftRadius: 50,
         borderBottomRightRadius: 50,
-        padding: 10
+        paddingHorizontal: 10 // Changed from padding: 10
     },
     headerTop: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        marginTop: 20,
-        marginBottom: 10
+        marginBottom: 10 // Removed marginTop: 20
     },
     iconButton: {
         padding: 5,
@@ -100,9 +101,9 @@ const getStyles = (currentTheme: any) => StyleSheet.create({
         width: 40,
     },
     titre: {
-        fontSize: 18,
+        fontSize: 25,
         fontWeight: '900',
-        marginTop: 10, 
+        marginTop: 18, 
         color: currentTheme.headerTextColor,
         textAlign: 'center',
         flex: 1,

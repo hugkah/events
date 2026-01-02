@@ -1,20 +1,28 @@
-import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView } from 'react-native';
+import React, { useContext } from 'react';
+import { View, Text, StyleSheet, StatusBar } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BootstrapColors } from '../constant/couleur';
+import { darkTheme, lightTheme } from '../constant/theme';
+import { ThemeContext } from '../context/ThemeContext';
 
 const AboutScreen = () => {
+  const { theme } = useContext(ThemeContext);
+  const currentTheme = theme === 'light' ? lightTheme : darkTheme;
+  const insets = useSafeAreaInsets();
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>À propos de l'application</Text>
+    <SafeAreaView style={[styles.container, { backgroundColor: currentTheme.backgroundColor }]} edges={['right', 'bottom', 'left']}>
+      <StatusBar backgroundColor={currentTheme.headerColor} barStyle={theme === 'light' ? 'dark-content' : 'light-content'} />
+      <View style={[styles.header, { backgroundColor: currentTheme.headerColor, paddingTop: insets.top }]}>
+        <Text style={[styles.headerTitle, { color: currentTheme.headerTextColor }]}>{t('about.headerTitle')}</Text>
       </View>
       <View style={styles.content}>
-        <Text style={styles.appName}>EventApp</Text>
-        <Text style={styles.version}>Version 1.0.0</Text>
-        <Text style={styles.description}>
-          EventApp est une application qui vous aide à trouver et à créer des événements.
+        <Text style={[styles.appName, { color: currentTheme.textColor }]}>{t('about.appName')}</Text>
+        <Text style={[styles.version, { color: currentTheme.textColor }]}>{t('about.version', { version: '1.0.0' })}</Text>
+        <Text style={[styles.description, { color: currentTheme.textColor }]}>
+          {t('about.appDescription')}
         </Text>
-        <Text style={styles.copyright}>© 2024 EventApp. Tous droits réservés.</Text>
+        <Text style={[styles.copyright, { color: currentTheme.textColor }]}>{t('about.copyright', { year: '2024', appName: t('about.appName') })}</Text>
       </View>
     </SafeAreaView>
   );
@@ -26,7 +34,7 @@ const styles = StyleSheet.create({
     backgroundColor: BootstrapColors.default,
   },
   header: {
-    padding: 20,
+    paddingBottom: 20,
     borderBottomWidth: 1,
     borderBottomColor: '#ccc',
     alignItems: 'center',

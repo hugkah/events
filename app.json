@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "event",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
@@ -16,9 +16,13 @@
     },
     "android": {
       "package": "com.event.app",
+      "useNextNotificationsApi": true,
+      "googleServicesFile": "./google-services.json",
       "permissions": [
         "android.permission.CAMERA"
       ],
+      "usesCleartextTraffic": true,
+      "config": {},
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -45,11 +49,26 @@
             "backgroundColor": "#000000"
           }
         }
-      ]
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#ffffff"
+        }
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true
-    }
+      "reactCompiler": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": "d6303479-c624-4204-ac80-96577cc1ea17"
+      },
+      "router": {}
+    },
+    "owner": "hugues566"
   }
 }

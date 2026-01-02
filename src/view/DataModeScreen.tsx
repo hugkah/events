@@ -1,8 +1,15 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, Switch } from 'react-native';
+import React, { useState, useContext } from 'react';
+import { View, Text, StyleSheet, Switch, StatusBar } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BootstrapColors } from '../constant/couleur';
+import { darkTheme, lightTheme } from '../constant/theme';
+import { ThemeContext } from '../context/ThemeContext';
 
 const DataModeScreen = () => {
+  const { theme } = useContext(ThemeContext);
+  const currentTheme = theme === 'light' ? lightTheme : darkTheme;
+  const insets = useSafeAreaInsets();
+
   const [isDataSaverEnabled, setIsDataSaverEnabled] = useState(false);
 
   const toggleDataSaver = (value: boolean) => {
@@ -10,13 +17,14 @@ const DataModeScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Mode données</Text>
+    <SafeAreaView style={[styles.container, { backgroundColor: currentTheme.backgroundColor }]} edges={['right', 'bottom', 'left']}>
+      <StatusBar backgroundColor={currentTheme.headerColor} barStyle={theme === 'light' ? 'dark-content' : 'light-content'} />
+      <View style={[styles.header, { backgroundColor: currentTheme.headerColor, paddingTop: insets.top }]}>
+        <Text style={[styles.headerTitle, { color: currentTheme.headerTextColor }]}>{t('dataMode.headerTitle')}</Text>
       </View>
       <View style={styles.content}>
         <View style={styles.settingItem}>
-          <Text style={styles.settingText}>Économiseur de données</Text>
+          <Text style={[styles.settingText, { color: currentTheme.textColor }]}>{t('dataMode.dataSaver')}</Text>
           <Switch
             value={isDataSaverEnabled}
             onValueChange={toggleDataSaver}
@@ -34,7 +42,7 @@ const styles = StyleSheet.create({
     backgroundColor: BootstrapColors.default,
   },
   header: {
-    padding: 20,
+    paddingBottom: 20,
     borderBottomWidth: 1,
     borderBottomColor: '#ccc',
     alignItems: 'center',

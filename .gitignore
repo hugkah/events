@@ -41,3 +41,23 @@ app-example
 # generated native folders
 /ios
 /android
+# Env
+.env
+backend/.env
+
+# Node
+node_modules/
+
+# Uploads
+backend/public/uploads/
+
+# Firebase / Google
+google-services.json
+*.json
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+

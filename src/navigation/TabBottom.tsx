@@ -1,24 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { TouchableOpacity, View, StyleSheet, Text } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Icon } from '@rneui/base';
+import React, { useEffect, useState } from 'react';
+import { Keyboard, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BootstrapColors } from '../constant/couleur';
 
-import HomeScreen from '../view/HomeScreen';
-import SettingsScreen from '../view/SettingsScreen';
-import Sliders from '../view/Slider';
-import CreateEventScreen from '../view/EventFormScreen';
-
-import MyEventsScreen from '../view/MyEventsScreen';
-import FavoritesScreen from '../view/FavoritesScreen';
-
 import AllEventsScreen from '../view/AllEventsScreen';
-
-import { Keyboard } from 'react-native';
-
-const Tab = createBottomTabNavigator();
+import CreateEventScreen from '../view/EventFormScreen';
+import FavoritesScreen from '../view/FavoritesScreen';
+import HomeScreen from '../view/HomeScreen';
+import MyEventsScreen from '../view/MyEventsScreen';
 
 import type { GestureResponderEvent } from 'react-native';
+
+const Tab = createBottomTabNavigator();
 
 type CustomBarButtonProps = {
   children: React.ReactNode;
@@ -28,44 +23,32 @@ type CustomBarButtonProps = {
 const CustomBarButton = ({ children, onPress }: CustomBarButtonProps) => {
   return (
     <TouchableOpacity onPress={onPress} style={styles.buttonContainer}>
-      <View style={styles.touchable}>
-        {children}
-      </View>
+      <View style={styles.touchable}>{children}</View>
     </TouchableOpacity>
   );
 };
 
 const TabBottom = () => {
   const [isKeyboardVisible, setKeyboardVisible] = useState(false);
+  const insets = useSafeAreaInsets(); // ✅ pour gérer la zone sécurisée
 
   useEffect(() => {
-    const keyboardDidShowListener = Keyboard.addListener(
-      'keyboardDidShow',
-      () => {
-        setKeyboardVisible(true);
-      }
-    );
-    const keyboardDidHideListener = Keyboard.addListener(
-      'keyboardDidHide',
-      () => {
-        setKeyboardVisible(false);
-      }
-    );
+    const showListener = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hideListener = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
 
     return () => {
-      keyboardDidHideListener.remove();
-      keyboardDidShowListener.remove();
+      showListener.remove();
+      hideListener.remove();
     };
   }, []);
 
   return (
-    <Tab.Navigator 
-      initialRouteName="Home" 
+    <Tab.Navigator
+      id="MainTabs"
+      initialRouteName="Home"
       screenOptions={{
         tabBarStyle: {
           display: isKeyboardVisible ? 'none' : 'flex',
-          position: 'absolute',
-          height: 60, 
           borderTopLeftRadius: 20,
           borderTopRightRadius: 20,
           backgroundColor: BootstrapColors.primary,
@@ -77,7 +60,7 @@ const TabBottom = () => {
         name="Home"
         component={HomeScreen}
         options={{
-          tabBarIcon: ({ color, size, focused }) => (
+          tabBarIcon: ({ size, focused }) => (
             <Icon
               name="home"
               containerStyle={styles.iconContainer}
@@ -95,7 +78,7 @@ const TabBottom = () => {
         name="Event"
         component={AllEventsScreen}
         options={{
-          tabBarIcon: ({ color, size, focused }) => (
+          tabBarIcon: ({ size, focused }) => (
             <Icon
               name="calendar"
               containerStyle={styles.iconContainer}
@@ -113,7 +96,7 @@ const TabBottom = () => {
         name="Create Event"
         component={CreateEventScreen}
         options={{
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ size }) => (
             <Icon
               name="plus-square"
               containerStyle={styles.iconContainer}
@@ -125,7 +108,7 @@ const TabBottom = () => {
           tabBarButton: (props) => <CustomBarButton {...props} />,
           tabBarLabel: () => null,
           headerShown: false,
-          headerTitle: "Créer un événement",
+          headerTitle: 'Créer un événement',
         }}
       />
 
@@ -133,7 +116,7 @@ const TabBottom = () => {
         name="My event"
         component={MyEventsScreen}
         options={{
-          tabBarIcon: ({ color, size, focused }) => (
+          tabBarIcon: ({ size, focused }) => (
             <Icon
               name="list"
               containerStyle={styles.iconContainer}
@@ -151,7 +134,7 @@ const TabBottom = () => {
         name="Favoris"
         component={FavoritesScreen}
         options={{
-          tabBarIcon: ({ color, size, focused }) => (
+          tabBarIcon: ({ size, focused }) => (
             <Icon
               name="users"
               containerStyle={styles.iconContainer}
@@ -185,7 +168,6 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: 30,
     justifyContent: 'center',
-    
   },
   shadow: {
     shadowColor: '#000',
@@ -193,7 +175,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 3.84,
     elevation: 5,
-    
   },
 });
 

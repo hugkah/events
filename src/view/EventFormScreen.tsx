@@ -1,35 +1,38 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import React, { useCallback, useContext, useEffect, useState } from 'react';
-import MapPicker from '../component/MapPicker';
+import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
-  RefreshControl // Import RefreshControl
+  Modal,
+  StatusBar
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import MapPicker from '../component/MapPicker';
 
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { BootstrapColors, categories } from '../constant/couleur';
 import { darkTheme, lightTheme } from '../constant/theme';
 import { ThemeContext } from '../context/ThemeContext';
 import authService from '../services/authService';
+import eventService from '../services/eventService';
 import userService from '../services/userService';
+import { showToast } from '../utils/toast';
 import { TicketModelType, getTicketModel } from './ticketModels';
 import TicketModelSelector from './TicketModelSelector';
 import TicketPreviewModal from './TicketPreviewModal';
-import { showToast } from '../utils/toast'; // Import showToast
+
 const userPlaceholderImage = require('../../assets/images/icon.png');
 
 type TicketCategory = {
@@ -70,14 +73,14 @@ interface PaymentDetails {
   };
 }
 
-const OptimizedTextInput = React.memo(({
+const OptimizedTextInput = React.memo(function OptimizedTextInput({
   value,
   onChangeText,
   placeholder,
   style,
   placeholderTextColor,
   ...props
-}: any) => {
+}: any) {
   return (
     <TextInput
       value={value}
@@ -90,10 +93,7 @@ const OptimizedTextInput = React.memo(({
   );
 });
 
-
-
-
-const TicketCategoryItem = React.memo(({
+const TicketCategoryItem = React.memo(function TicketCategoryItem({
   ticketCategory,
   index,
   updateTicketCategory,
@@ -106,13 +106,14 @@ const TicketCategoryItem = React.memo(({
   theme,
   currentTheme,
   t,
-  onPreview, // Ajout de la prop onPreview
+  onPreview,
   eventPreviewData,
-}: any) => {
+}: any) {
   const [localState, setLocalState] = useState<TicketCategory>(ticketCategory);
   const [priceInput, setPriceInput] = useState<string>(ticketCategory.price === 0 ? '' : String(ticketCategory.price));
   const [showModelSelector, setShowModelSelector] = useState(false);
-  
+  const [priceValidationMessage, setPriceValidationMessage] = useState<string | null>(null); // New state
+
   useEffect(() => {
     setLocalState(ticketCategory);
     setPriceInput(ticketCategory.price === 0 ? '' : String(ticketCategory.price));
@@ -120,8 +121,17 @@ const TicketCategoryItem = React.memo(({
 
   const commitPrice = useCallback(() => {
     const parsed = parseFloat(String(priceInput).replace(',', '.')) || 0;
-    updateTicketCategory(ticketCategory.id, 'price', parsed);
-  }, [priceInput, ticketCategory.id, updateTicketCategory]);
+
+    if (selectedPaymentMethods.length > 0 && parsed === 0) {
+      showToast('error', t('eventForm.alerts.invalidPrice'), t('eventForm.alerts.priceGreaterThanZero'));
+      setPriceInput(''); // Reset input if invalid
+      setPriceValidationMessage(t('eventForm.alerts.priceGreaterThanZero'));
+      updateTicketCategory(ticketCategory.id, 'price', 0); // Update with 0 for now, but block submission later
+    } else {
+      setPriceValidationMessage(null);
+      updateTicketCategory(ticketCategory.id, 'price', parsed);
+    }
+  }, [priceInput, ticketCategory.id, updateTicketCategory, selectedPaymentMethods.length, t]);
 
   const handleChange = useCallback((field: keyof TicketCategory, value: any) => {
     setLocalState((prev: TicketCategory) => ({ ...prev, [field]: value }));
@@ -145,13 +155,13 @@ const TicketCategoryItem = React.memo(({
   }, [ticketCategory.id, removeTicketCategory]);
 
   const handleModelSelect = useCallback((modelId: TicketModelType) => {
-    const model = getTicketModel(modelId);
-    if (model) {
-      handleChange('name', model.name);
-      handleChange('description', model.description);
-      handleChange('features', [...model.features]);
+    // const model = getTicketModel(modelId); // Commented out as model properties should not update name/description/features
+    // if (model) {
+      // handleChange('name', model.name); // Commented out: user wants to keep name unchanged
+      // handleChange('description', model.description); // Commented out: user wants to keep description unchanged
+      // handleChange('features', [...model.features]); // Commented out: user wants to keep features unchanged
       handleChange('modelId', modelId);
-    }
+    // }
     setShowModelSelector(false);
   }, [handleChange]);
 
@@ -160,23 +170,6 @@ const TicketCategoryItem = React.memo(({
   }, [localState, onPreview]);
 
   const currentModel = getTicketModel(localState.modelId);
-
-  // Données utilisées pour les mini aperçus de ticket (liées à la catégorie courante)
-  const mockPreviewTicketData = {
-    id: ticketCategory.id,
-    categoryName: localState.name || `${t('eventForm.ticketCategory')} ${index + 1}`,
-    price: localState.price,
-  };
-
-  // Données d'événement réelles pour l'aperçu, avec fallbacks visuels
-  const mockPreviewEventData = {
-    title: eventPreviewData?.title || 'Nom de l\'événement',
-    start_date: eventPreviewData?.start_date || new Date().toISOString(),
-    location: eventPreviewData?.location || 'Lieu de l\'événement',
-    image_url: eventPreviewData?.image_url || 'https://via.placeholder.com/150', // Fallback pour l'image
-  };
-  const mockQrCodeValue = 'MINI_PREVIEW_QR';
-  const mockUserProfileImage = userPlaceholderImage; // Utiliser l'image de placeholder utilisateur
 
   return (
     <View key={ticketCategory.id} style={[styles.ticketCategoryCard, { 
@@ -201,7 +194,6 @@ const TicketCategoryItem = React.memo(({
         </TouchableOpacity>
       </View>
 
-      {/* Sélection de modèle de ticket - AFFICHAGE DIRECT */}
       <View style={[styles.modelSection, { 
         backgroundColor: BootstrapColors.primary + '10',
         borderLeftColor: BootstrapColors.primary,
@@ -211,14 +203,14 @@ const TicketCategoryItem = React.memo(({
         <View style={styles.modelHeader}>
           <View style={styles.labelContainer}>
             <Icon name="shape" size={16} color={BootstrapColors.primary} />
-            <Text style={[styles.labelText, { color: currentTheme.textColor }]}>Modèle de ticket</Text>
+            <Text style={[styles.labelText, { color: currentTheme.textColor }]}>{t('eventForm.ticketModel')}</Text>
           </View>
           <TouchableOpacity
             style={[styles.previewButton, { backgroundColor: BootstrapColors.info + '20' }]}
             onPress={handlePreview}
           >
             <Icon name="eye-outline" size={16} color={BootstrapColors.primary} />
-            <Text style={[styles.previewButtonText, { color: BootstrapColors.primary }]}>Aperçu</Text>
+            <Text style={[styles.previewButtonText, { color: BootstrapColors.primary }]}>{t('eventForm.preview')}</Text>
           </TouchableOpacity>
         </View>
         
@@ -229,13 +221,12 @@ const TicketCategoryItem = React.memo(({
               onPress={() => setShowModelSelector(true)}
               activeOpacity={0.7}
             >
-              
               <View style={styles.modelInfo}>
                 <Text style={[styles.modelName, { color: currentTheme.textColor, fontWeight: 'bold' }]}>
-                  {currentModel.name}
+                  {t(`ticketModels.${currentModel.id}.name`)}
                 </Text>
                 <Text style={[styles.modelDescription, { color: currentTheme.textColor, opacity: 0.8, fontSize: 12 }]}>
-                  {currentModel.description}
+                  {t(`ticketModels.${currentModel.id}.description`)}
                 </Text>
               </View>
               <Icon 
@@ -245,20 +236,15 @@ const TicketCategoryItem = React.memo(({
               />
             </TouchableOpacity>
 
-            {/* TicketModelSelector : sélection du modèle via modal scrollable */}
             <TicketModelSelector
               visible={showModelSelector}
               onClose={() => setShowModelSelector(false)}
               currentModel={localState.modelId}
-              onSelectModel={(modelId: TicketModelType) => {
-                handleModelSelect(modelId);
-                setShowModelSelector(false);
-              }}
+              onSelectModel={handleModelSelect}
             />
           </>
         )}
       </View>
-
 
       <View style={styles.inputGroup}>
         <Text style={[styles.labelText, { color: currentTheme.textColor }]}>
@@ -292,20 +278,20 @@ const TicketCategoryItem = React.memo(({
           styles.compactPriceInputContainer, 
           { 
             backgroundColor: currentTheme.cardBackground, 
-            borderColor: selectedPaymentMethods.length === 0 ? BootstrapColors.info : currentTheme.borderColor,
+            borderColor: priceValidationMessage ? BootstrapColors.danger : (selectedPaymentMethods.length === 0 ? BootstrapColors.info : currentTheme.borderColor),
             borderWidth: 1,
           }
         ]}>
           <Text style={[styles.compactCurrencySymbol, { 
             color: selectedPaymentMethods.length === 0 ? BootstrapColors.info : currentTheme.textColor 
           }]}>
-            {currency === 'XOF' ? 'FCFA' : currency === 'EUR' ? '€' : currency === 'USD' ? '$' : 'C$'}
+            {t('eventForm.currencies.' + currency)}
           </Text>
           <OptimizedTextInput
             style={[styles.compactPriceInput, { 
-              color: selectedPaymentMethods.length === 0 ? BootstrapColors.info : currentTheme.textColor 
+              color: selectedPaymentMethods.length === 0 ? BootstrapColors.info : currentTheme.textColor
             }]}
-            placeholder={selectedPaymentMethods.length === 0 ? "0.00 (gratuit)" : "0.00"}
+            placeholder={selectedPaymentMethods.length === 0 ? t('eventForm.freePricePlaceholder') : t('eventForm.zeroPricePlaceholder')}
             placeholderTextColor={selectedPaymentMethods.length === 0 ? BootstrapColors.info + '80' : (theme === 'light' ? '#999' : '#777')}
             keyboardType="decimal-pad"
             value={priceInput}
@@ -317,6 +303,9 @@ const TicketCategoryItem = React.memo(({
             returnKeyType="next"
           />
         </View>
+        {priceValidationMessage && (
+          <Text style={styles.priceErrorText}>{priceValidationMessage}</Text>
+        )}
       </View>
 
       <View style={styles.inputGroup}>
@@ -360,7 +349,7 @@ const TicketCategoryItem = React.memo(({
           <Icon name="numeric" size={16} color={BootstrapColors.secondary} style={styles.inputIcon} />
           <OptimizedTextInput
             style={[styles.input, { backgroundColor: 'transparent', color: currentTheme.textColor }]}
-            placeholder="100"
+            placeholder={t('eventForm.quantityPlaceholder')}
             keyboardType="numeric"
             value={localState.quantity.toString()}
             onChangeText={(text: string) => handleChange('quantity', parseInt(text) || 0)}
@@ -382,7 +371,7 @@ const TicketCategoryItem = React.memo(({
         </View>
         
         {localState.features.map((feature: string, featureIndex: number) => (
-          <View key={featureIndex} style={styles.featureItem}>
+          <View key={`feature-${ticketCategory.id}-${featureIndex}`} style={styles.featureItem}>
             <View style={[
               styles.inputWithIcon, 
               styles.featureInput, 
@@ -395,7 +384,7 @@ const TicketCategoryItem = React.memo(({
               <Icon name="check" size={16} color={BootstrapColors.secondary} style={styles.inputIcon} />
               <OptimizedTextInput
                 style={[styles.input, { backgroundColor: 'transparent', color: currentTheme.textColor }]}
-                placeholder={t('eventForm.featurePlaceholder')}
+                placeholder={t('eventForm.newBenefitPlaceholder')}
                 placeholderTextColor={theme === 'light' ? '#999' : '#777'}
                 value={feature}
                 onChangeText={(text: string) => handleUpdateFeature(featureIndex, text)}
@@ -461,7 +450,7 @@ const CategorySelector = ({
                 color: selectedCategory === cat.name ? '#fff' : currentTheme.textColor 
               }
             ]}>
-              {cat.name}
+              {t(cat.translationKeyName)}
             </Text>
           </TouchableOpacity>
         ))}
@@ -470,88 +459,117 @@ const CategorySelector = ({
   );
 };
 
-const CurrencySelector = ({ 
-  selectedCurrency, 
+const CurrencySelector = ({
+  selectedCurrency,
   onSelectCurrency,
   theme,
-  currentTheme 
+  currentTheme,
+  isDisabled // Added for the disable logic
 }: any) => {
   const { t } = useTranslation();
-  
+  const [isModalVisible, setIsModalVisible] = useState(false); // State for modal visibility
+
   const currencies = [
-    { 
-      value: 'XOF', 
-      label: 'FCFA',
+    {
+      value: 'XOF',
+      label: t('eventForm.currencies.XOF'),
       icon: 'currency-cny',
       color: BootstrapColors.success
     },
-    { 
-      value: 'EUR', 
-      label: '€',
+    {
+      value: 'EUR',
+      label: t('eventForm.currencies.EUR'),
       icon: 'currency-eur',
       color: BootstrapColors.primary
     },
-    { 
-      value: 'USD', 
-      label: '$',
+    {
+      value: 'USD',
+      label: t('eventForm.currencies.USD'),
       icon: 'currency-usd',
       color: BootstrapColors.info
     },
-    { 
-      value: 'CAD', 
-      label: 'C$',
+    {
+      value: 'CAD',
+      label: t('eventForm.currencies.CAD'),
       icon: 'currency-cny',
       color: BootstrapColors.warning
     },
   ];
 
+  const selectedCurrencyLabel = currencies.find(c => c.value === selectedCurrency)?.label || t('eventForm.selectCurrencyPlaceholder');
+
+  const handleCurrencySelect = (currencyValue: Currency) => {
+    onSelectCurrency(currencyValue);
+    setIsModalVisible(false);
+  };
+
   return (
     <View style={styles.currencySelectorContainer}>
       <View style={[styles.labelContainer, { marginBottom: 10 }]}>
         <Icon name="currency-sign" size={16} color={BootstrapColors.primary} />
-        <Text style={[styles.labelText, { color: currentTheme.textColor }]}>Devise</Text>
+        <Text style={[styles.labelText, { color: currentTheme.textColor }]}>{t('eventForm.currencyLabel')}</Text>
       </View>
-      <View style={styles.currencyButtons}>
-        {currencies.map((currency) => {
-          const isSelected = selectedCurrency === currency.value;
-          
-          return (
+      <TouchableOpacity
+        style={[
+          styles.currencySelectButton, // New style for the selection button
+          {
+            backgroundColor: currentTheme.cardBackground,
+            borderColor: currentTheme.borderColor,
+            opacity: isDisabled ? 0.5 : 1, // Apply opacity if disabled
+          }
+        ]}
+        onPress={() => setIsModalVisible(true)}
+        disabled={isDisabled} // Disable interaction if no payment method
+      >
+        <Text style={[styles.currencySelectButtonText, { color: currentTheme.textColor }]}>
+          {selectedCurrencyLabel}
+        </Text>
+        <Icon name="chevron-down" size={20} color={currentTheme.textColor} />
+      </TouchableOpacity>
+
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={isModalVisible}
+        onRequestClose={() => setIsModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: currentTheme.cardBackground }]}>
+            <Text style={[styles.modalTitle, { color: currentTheme.textColor }]}>{t('eventForm.selectCurrency')}</Text>
+            {currencies.map((currencyOption) => (
+              <TouchableOpacity
+                key={currencyOption.value}
+                style={[
+                  styles.modalOption,
+                  {
+                    borderColor: selectedCurrency === currencyOption.value
+                      ? BootstrapColors.primary
+                      : currentTheme.borderColor
+                  }
+                ]}
+                onPress={() => handleCurrencySelect(currencyOption.value as Currency)}
+              >
+                <Icon name={currencyOption.icon} size={20} color={currencyOption.color} />
+                <Text style={[styles.modalOptionText, { color: currentTheme.textColor }]}>
+                  {currencyOption.label} ({currencyOption.value})
+                </Text>
+                {selectedCurrency === currencyOption.value && (
+                  <Icon name="check" size={20} color={BootstrapColors.primary} />
+                )}
+              </TouchableOpacity>
+            ))}
             <TouchableOpacity
-              key={currency.value}
-              style={[
-                styles.currencyButton,
-                { 
-                  backgroundColor: isSelected 
-                    ? currency.color 
-                    : currentTheme.backgroundColor,
-                  borderColor: isSelected 
-                    ? currency.color 
-                    : currentTheme.borderColor,
-                }
-              ]}
-              onPress={() => onSelectCurrency(currency.value)}
+              style={[styles.modalCloseButton, { backgroundColor: BootstrapColors.primary }]}
+              onPress={() => setIsModalVisible(false)}
             >
-              <Icon 
-                name={currency.icon} 
-                size={20} 
-                color={isSelected ? '#fff' : currency.color} 
-              />
-              <Text style={[
-                styles.currencyButtonText,
-                { 
-                  color: isSelected ? '#fff' : currentTheme.textColor 
-                }
-              ]}>
-                {currency.label}
-              </Text>
+              <Text style={styles.modalCloseButtonText}>{t('eventForm.close')}</Text>
             </TouchableOpacity>
-          );
-        })}
-      </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
-
 const PaymentMethodItem = ({ 
   method, 
   isSelected, 
@@ -570,19 +588,19 @@ const PaymentMethodItem = ({
       label: t('eventForm.paymentMethods.mobileMoney'), 
       icon: 'cellphone', 
       color: BootstrapColors.success,
-      description: 'Paiement par mobile money'
+      description: t('eventForm.paymentMethods.mobileMoneyDescription')
     },
     bank_transfer: { 
       label: t('eventForm.paymentMethods.bankTransfer'), 
       icon: 'bank-transfer', 
       color: BootstrapColors.primary,
-      description: 'Virement bancaire'
+      description: t('eventForm.paymentMethods.bankTransferDescription')
     },
     credit_card: { 
       label: t('eventForm.paymentMethods.creditCard'), 
       icon: 'credit-card', 
       color: BootstrapColors.warning,
-      description: 'Carte de crédit/débit'
+      description: t('eventForm.paymentMethods.creditCardDescription')
     },
   };
 
@@ -595,7 +613,7 @@ const PaymentMethodItem = ({
           <View style={styles.paymentDetailsContent}>
             <View style={styles.inputGroup}>
               <Text style={[styles.labelText, { color: currentTheme.textColor }]}>
-                Nom et prénom
+                {t('eventForm.mobileMoney.fullName')}
               </Text>
               <View style={[styles.inputWithIcon, { 
                 backgroundColor: currentTheme.backgroundColor, 
@@ -605,7 +623,7 @@ const PaymentMethodItem = ({
                 <Icon name="account" size={16} color={config.color} style={styles.inputIcon} />
                 <OptimizedTextInput
                   style={[styles.input, { backgroundColor: 'transparent', color: currentTheme.textColor }]}
-                  placeholder="Ex: Jean Dupont"
+                  placeholder={t('eventForm.mobileMoney.fullNamePlaceholder')}
                   placeholderTextColor={theme === 'light' ? '#999' : '#777'}
                   value={paymentDetails?.fullName || ''}
                   onChangeText={(text: string) => onUpdateDetails('mobile_money', 'fullName', text)}
@@ -614,7 +632,7 @@ const PaymentMethodItem = ({
             </View>
             <View style={styles.inputGroup}>
               <Text style={[styles.labelText, { color: currentTheme.textColor }]}>
-                Numéro de téléphone
+                {t('eventForm.mobileMoney.phoneNumberLabel')}
               </Text>
               <View style={[styles.inputWithIcon, { 
                 backgroundColor: currentTheme.backgroundColor, 
@@ -624,7 +642,7 @@ const PaymentMethodItem = ({
                 <Icon name="phone" size={16} color={config.color} style={styles.inputIcon} />
                 <OptimizedTextInput
                   style={[styles.input, { backgroundColor: 'transparent', color: currentTheme.textColor }]}
-                  placeholder="Ex: +2250123456789"
+                  placeholder={t('eventForm.mobileMoney.phoneNumberPlaceholder')}
                   placeholderTextColor={theme === 'light' ? '#999' : '#777'}
                   value={paymentDetails?.phoneNumber || ''}
                   onChangeText={(text: string) => onUpdateDetails('mobile_money', 'phoneNumber', text)}
@@ -640,7 +658,7 @@ const PaymentMethodItem = ({
           <View style={styles.paymentDetailsContent}>
             <View style={styles.inputGroup}>
               <Text style={[styles.labelText, { color: currentTheme.textColor }]}>
-                Nom du titulaire du compte
+                {t('eventForm.bankTransfer.accountHolderNameLabel')}
               </Text>
               <View style={[styles.inputWithIcon, { 
                 backgroundColor: currentTheme.backgroundColor, 
@@ -659,7 +677,7 @@ const PaymentMethodItem = ({
             </View>
             <View style={styles.inputGroup}>
               <Text style={[styles.labelText, { color: currentTheme.textColor }]}>
-                Numéro de compte
+                {t('eventForm.bankTransfer.accountNumberLabel')}
               </Text>
               <View style={[styles.inputWithIcon, { 
                 backgroundColor: currentTheme.backgroundColor, 
@@ -678,7 +696,7 @@ const PaymentMethodItem = ({
             </View>
             <View style={styles.inputGroup}>
               <Text style={[styles.labelText, { color: currentTheme.textColor }]}>
-                Nom de la banque
+                {t('eventForm.bankTransfer.bankNameLabel')}
               </Text>
               <View style={[styles.inputWithIcon, { 
                 backgroundColor: currentTheme.backgroundColor, 
@@ -703,7 +721,7 @@ const PaymentMethodItem = ({
           <View style={styles.paymentDetailsContent}>
             <View style={styles.inputGroup}>
               <Text style={[styles.labelText, { color: currentTheme.textColor }]}>
-                Nom sur la carte
+                {t('eventForm.creditCard.cardHolderNameLabel')}
               </Text>
               <View style={[styles.inputWithIcon, { 
                 backgroundColor: currentTheme.backgroundColor, 
@@ -722,7 +740,7 @@ const PaymentMethodItem = ({
             </View>
             <View style={styles.inputGroup}>
               <Text style={[styles.labelText, { color: currentTheme.textColor }]}>
-                Numéro de carte
+                {t('eventForm.creditCard.cardNumberLabel')}
               </Text>
               <View style={[styles.inputWithIcon, { 
                 backgroundColor: currentTheme.backgroundColor, 
@@ -743,7 +761,7 @@ const PaymentMethodItem = ({
             <View style={styles.row}>
               <View style={[styles.inputGroup, { flex: 1, marginRight: 8 }]}>
                 <Text style={[styles.labelText, { color: currentTheme.textColor }]}>
-                  Date d'expiration
+                  {t('eventForm.creditCard.expiryDateLabel')}
                 </Text>
                 <View style={[styles.inputWithIcon, { 
                   backgroundColor: currentTheme.backgroundColor, 
@@ -753,7 +771,7 @@ const PaymentMethodItem = ({
                   <Icon name="calendar" size={16} color={config.color} style={styles.inputIcon} />
                   <OptimizedTextInput
                     style={[styles.input, { backgroundColor: 'transparent', color: currentTheme.textColor }]}
-                    placeholder="MM/AA"
+                    placeholder={t('eventForm.creditCard.expiryDatePlaceholder')}
                     placeholderTextColor={theme === 'light' ? '#999' : '#777'}
                     value={paymentDetails?.expiryDate || ''}
                     onChangeText={(text: string) => onUpdateDetails('credit_card', 'expiryDate', text)}
@@ -762,7 +780,7 @@ const PaymentMethodItem = ({
               </View>
               <View style={[styles.inputGroup, { flex: 1 }]}>
                 <Text style={[styles.labelText, { color: currentTheme.textColor }]}>
-                  CVV
+                  {t('eventForm.creditCard.cvvLabel')}
                 </Text>
                 <View style={[styles.inputWithIcon, { 
                   backgroundColor: currentTheme.backgroundColor, 
@@ -772,7 +790,7 @@ const PaymentMethodItem = ({
                   <Icon name="lock" size={16} color={config.color} style={styles.inputIcon} />
                   <OptimizedTextInput
                     style={[styles.input, { backgroundColor: 'transparent', color: currentTheme.textColor }]}
-                    placeholder="123"
+                    placeholder={t('eventForm.creditCard.cvvPlaceholder')}
                     placeholderTextColor={theme === 'light' ? '#999' : '#777'}
                     value={paymentDetails?.cvv || ''}
                     onChangeText={(text: string) => onUpdateDetails('credit_card', 'cvv', text)}
@@ -854,12 +872,14 @@ const PaymentMethodItem = ({
 };
 
 const EventFormScreen = ({ navigation, route }: any) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme } = useContext(ThemeContext);
   const currentTheme = theme === 'light' ? lightTheme : darkTheme;
+  const insets = useSafeAreaInsets();
 
   const { eventId } = route.params || {};
   const [isEditing, setIsEditing] = useState(!!eventId);
+  const [eventCreatedAt, setEventCreatedAt] = useState<Date | null>(null); // Ajout de l'état pour la date de création
 
   const [formData, setFormData] = useState({
     title: '',
@@ -867,18 +887,37 @@ const EventFormScreen = ({ navigation, route }: any) => {
     location: '',
   });
   const [image, setImage] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false); // Changed from loading
+  const [loading, setLoading] = useState(false);
   const [category, setCategory] = useState<string | null>(null);
-  const [startDate, setStartDate] = useState(new Date());
-  const [startTime, setStartTime] = useState(new Date());
+  
+  const [startDate, setStartDate] = useState(() => {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() + 1, 0, 0);
+    return now;
+  });
+  const [startTime, setStartTime] = useState(() => {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() + 1, 0, 0);
+    return now;
+  });
+  const [endDate, setEndDate] = useState(() => {
+    const now = new Date();
+    now.setHours(now.getHours() + 2, 0, 0, 0);
+    return now;
+  });
+  const [endTime, setEndTime] = useState(() => {
+    const now = new Date();
+    now.setHours(now.getHours() + 2, 0, 0, 0);
+    return now;
+  });
+  
   const [showStartDatePicker, setShowStartDatePicker] = useState(false);
   const [showStartTimePicker, setShowStartTimePicker] = useState(false);
-  const [endDate, setEndDate] = useState(new Date());
-  const [endTime, setEndTime] = useState(new Date());
   const [showEndDatePicker, setShowEndDatePicker] = useState(false);
   const [showEndTimePicker, setShowEndTimePicker] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState<LocationType | null>(null);
+  const [currentLocation, setCurrentLocation] = useState<LocationType | null>(null);
 
   const [currency, setCurrency] = useState<Currency>('XOF');
   const [selectedPaymentMethods, setSelectedPaymentMethods] = useState<PaymentMethod[]>(['mobile_money']);
@@ -895,29 +934,24 @@ const EventFormScreen = ({ navigation, route }: any) => {
   const [isPreviewModalVisible, setIsPreviewModalVisible] = useState(false);
   const [selectedTicketForPreview, setSelectedTicketForPreview] = useState<TicketCategory | null>(null);
   const [userProfileImage, setUserProfileImage] = useState<string | null>(userPlaceholderImage);
-  // Removed submitError state
+
+  const scrollViewRef = useRef<KeyboardAwareScrollView>(null);
+  const ticketCategoriesRef = useRef<View>(null);
 
   const handlePreview = useCallback((ticketCategory: TicketCategory) => {
     setSelectedTicketForPreview(ticketCategory);
     setIsPreviewModalVisible(true);
   }, []);
 
-  const defaultLocation: LocationType = {
-    latitude: 5.3599517,
-    longitude: -4.0082563,
-    latitudeDelta: 0.0922,
-    longitudeDelta: 0.0421,
-  };
-
   const [ticketCategories, setTicketCategories] = useState<TicketCategory[]>([
     {
       id: Date.now().toString(),
       name: 'Standard',
       price: 0,
-      description: 'Accès général à l\'événement',
+      description: t('eventForm.defaultTicketCategory.description'),
       quantity: 100,
       soldQuantity: 0,
-      features: ['Accès à l\'événement'],
+      features: [t('eventForm.defaultTicketCategory.feature1')],
       modelId: 'classic'
     }
   ]);
@@ -925,7 +959,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
   useEffect(() => {
     if (eventId) {
       const fetchEventData = async () => {
-        setRefreshing(true); // Changed from setLoading(true)
+        setLoading(true);
         try {
           const event = await eventService.getEventById(eventId);
           if (event) {
@@ -952,6 +986,11 @@ const EventFormScreen = ({ navigation, route }: any) => {
             setSelectedPaymentMethods(event.payment_methods || []);
             setPaymentDetails(event.payment_details || {});
 
+            // Stocker la date de création de l'événement pour la validation en mode édition
+            if (event.created_at) {
+              setEventCreatedAt(new Date(event.created_at));
+            }
+
             if (event.ticket_categories && event.ticket_categories.length > 0) {
               const fullTicketCategories = event.ticket_categories.map((tc: any) => {
                 const model = getTicketModel(tc.model_id || 'classic');
@@ -961,8 +1000,8 @@ const EventFormScreen = ({ navigation, route }: any) => {
                   price: parseFloat(tc.price),
                   quantity: tc.quantity,
                   soldQuantity: tc.sold_quantity || 0,
-                  description: model.description,
-                  features: [...model.features],
+                  description: tc.description || model.description,
+                  features: tc.features || [...model.features],
                   modelId: tc.model_id || 'classic'
                 };
               });
@@ -970,10 +1009,10 @@ const EventFormScreen = ({ navigation, route }: any) => {
             }
           }
         } catch (error: any) {
-          showToast('error', 'Erreur', 'Impossible de charger les données de l\'événement.');
-          console.error(error);
+          showToast('error', t('eventForm.alerts.error'), t('eventForm.alerts.loadEventError'));
+      
         } finally {
-          setRefreshing(false); // Changed from setLoading(false)
+          setLoading(false);
         }
       };
 
@@ -983,7 +1022,6 @@ const EventFormScreen = ({ navigation, route }: any) => {
 
   useEffect(() => {
     const fetchUserProfile = async () => {
-      // Ne pas pré-remplir si on est en mode édition
       if (isEditing) return;
 
       try {
@@ -996,13 +1034,12 @@ const EventFormScreen = ({ navigation, route }: any) => {
           }
         }
       } catch (error) {
-        console.error("Failed to fetch user profile for pre-filling form:", error);
-        // On ne montre pas de toast pour cette erreur, car c'est une amélioration non-critique
+    
       }
     };
 
     fetchUserProfile();
-  }, [isEditing]); // Se déclenche uniquement si le mode isEditing change (et au montage initial)
+  }, [isEditing]);
 
   useEffect(() => {
     if (selectedPaymentMethods.length === 0) {
@@ -1078,43 +1115,108 @@ const EventFormScreen = ({ navigation, route }: any) => {
     }));
   }, []);
 
+  // Fonction de validation des dates avec prise en compte du mode édition
+  const validateDateTime = (date: Date, time: Date, isStart: boolean = true): boolean => {
+    const selectedDateTime = new Date(date);
+    selectedDateTime.setHours(time.getHours(), time.getMinutes(), 0, 0);
 
+    if (isStart) {
+      // En mode édition, comparer avec la date de création de l'événement
+      // En mode création, comparer avec la date actuelle
+      const referenceDate = isEditing && eventCreatedAt ? eventCreatedAt : new Date();
+      
+      if (selectedDateTime < referenceDate) {
+        showToast(
+          'error', 
+          t('eventForm.alerts.invalidDate'), 
+          isEditing ? t('eventForm.alerts.startDatePastEdit') : t('eventForm.alerts.startDatePast')
+        );
+        return false;
+      }
+    } else {
+      // La date de fin ne doit pas être antérieure à la date de début
+      const startDateTime = new Date(startDate);
+      startDateTime.setHours(startTime.getHours(), startTime.getMinutes(), 0, 0);
+      
+      if (selectedDateTime <= startDateTime) {
+        showToast('error', t('eventForm.alerts.invalidDate'), t('eventForm.alerts.endDateBeforeStart'));
+        return false;
+      }
+    }
+    return true;
+  };
 
   const onStartDateChange = (event: any, selectedDate?: Date) => {
-    const currentDate = selectedDate || startDate;
     setShowStartDatePicker(Platform.OS === 'ios');
-    setStartDate(currentDate);
-    // Si la date de fin est antérieure à la nouvelle date de début, mettez-la à jour.
-    if (currentDate > endDate) {
-      setEndDate(currentDate);
+    if (selectedDate) {
+      // En mode édition, ne pas utiliser minimumDate
+      // La validation se fera via validateDateTime
+      if (validateDateTime(selectedDate, startTime, true)) {
+        setStartDate(selectedDate);
+        
+        // Si la date de fin devient antérieure à la nouvelle date de début, ajuster
+        const endDateTime = new Date(endDate);
+        endDateTime.setHours(endTime.getHours(), endTime.getMinutes(), 0, 0);
+        const newStartDateTime = new Date(selectedDate);
+        newStartDateTime.setHours(startTime.getHours(), startTime.getMinutes(), 0, 0);
+        
+        if (endDateTime <= newStartDateTime) {
+          // Ajuster la date de fin pour qu'elle soit 1 heure après la date de début
+          const newEndDate = new Date(selectedDate);
+          const newEndTime = new Date(startTime);
+          newEndTime.setHours(newEndTime.getHours() + 1);
+          
+          setEndDate(newEndDate);
+          setEndTime(newEndTime);
+        }
+      }
     }
   };
 
   const onStartTimeChange = (event: any, selectedTime?: Date) => {
-    const currentTime = selectedTime || startTime;
     setShowStartTimePicker(Platform.OS === 'ios');
-    setStartTime(currentTime);
+    if (selectedTime) {
+      if (validateDateTime(startDate, selectedTime, true)) {
+        setStartTime(selectedTime);
+        
+        // Si l'heure de fin devient antérieure ou égale à la nouvelle heure de début, ajuster
+        const endDateTime = new Date(endDate);
+        endDateTime.setHours(endTime.getHours(), endTime.getMinutes(), 0, 0);
+        const newStartDateTime = new Date(startDate);
+        newStartDateTime.setHours(selectedTime.getHours(), selectedTime.getMinutes(), 0, 0);
+        
+        if (endDateTime <= newStartDateTime) {
+          // Ajuster l'heure de fin pour qu'elle soit 1 heure après l'heure de début
+          const newEndTime = new Date(selectedTime);
+          newEndTime.setHours(newEndTime.getHours() + 1);
+          setEndTime(newEndTime);
+          
+          // Si la date de fin est la même que la date de début, ajuster aussi l'heure
+          if (endDate.getTime() === startDate.getTime()) {
+            setEndTime(newEndTime);
+          }
+        }
+      }
+    }
   };
 
   const onEndDateChange = (event: any, selectedDate?: Date) => {
-    const currentDate = selectedDate || endDate;
     setShowEndDatePicker(Platform.OS === 'ios');
-    // Assurez-vous que la date de fin n'est pas antérieure à la date de début
-    if (currentDate < startDate) {
-      showToast('error', 'Date invalide', 'La date de fin ne peut pas être antérieure à la date de début.');
-      setEndDate(startDate);
-    } else {
-      setEndDate(currentDate);
+    if (selectedDate) {
+      if (validateDateTime(selectedDate, endTime, false)) {
+        setEndDate(selectedDate);
+      }
     }
   };
 
   const onEndTimeChange = (event: any, selectedTime?: Date) => {
-    const currentTime = selectedTime || endTime;
     setShowEndTimePicker(Platform.OS === 'ios');
-    setEndTime(currentTime);
+    if (selectedTime) {
+      if (validateDateTime(endDate, selectedTime, false)) {
+        setEndTime(selectedTime);
+      }
+    }
   };
-
-
 
   const openMapWithLocation = async () => {
     setShowMap(true);
@@ -1123,9 +1225,8 @@ const EventFormScreen = ({ navigation, route }: any) => {
   const requestPermission = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      showToast('error',
-        'Permission requise',
-        'Veuillez autoriser l\'accès à la galerie pour sélectionner une image.'
+      showToast('error', t('eventForm.alerts.permissionRequired'),
+        t('eventForm.alerts.galleryPermission')
       );
       return false;
     }
@@ -1147,8 +1248,8 @@ const EventFormScreen = ({ navigation, route }: any) => {
         setImage(result.assets[0].uri);
       }
     } catch (error) {
-      console.log('Error selecting image:', error);
-      showToast('error', 'Erreur', 'Impossible de sélectionner une image');
+  
+      showToast('error', t('eventForm.alerts.error'), t('eventForm.alerts.imageSelectionError'));
     }
   };
 
@@ -1164,13 +1265,18 @@ const EventFormScreen = ({ navigation, route }: any) => {
       modelId: 'classic'
     };
     setTicketCategories(prev => [...prev, newCategory]);
+    
+    // Scroller vers le bas après un court délai pour que le nouveau billet soit rendu
+    setTimeout(() => {
+      scrollViewRef.current?.scrollToEnd(true);
+    }, 100);
   }, [selectedPaymentMethods.length, t]);
 
   const removeTicketCategory = useCallback((id: string) => {
     if (ticketCategories.length > 1) {
       setTicketCategories(prev => prev.filter(cat => cat.id !== id));
     } else {
-      showToast('error', 'Erreur', 'Au moins une catégorie de ticket est requise');
+      showToast('error', t('eventForm.alerts.error'), t('eventForm.alerts.atLeastOneCategory'));
     }
   }, [ticketCategories.length]);
 
@@ -1214,84 +1320,72 @@ const EventFormScreen = ({ navigation, route }: any) => {
   }, []);
 
   const handleSubmit = async () => {
-    // setSubmitError(null); // No longer needed
     if (!formData.title.trim() || !formData.location.trim()) {
-      showToast('error', 'Erreur', 'Veuillez remplir les champs obligatoires (titre et lieu)');
+      showToast('error', t('eventForm.alerts.error'), t('eventForm.alerts.requiredFields'));
       return;
     }
     if (!category) {
-      showToast('error', 'Erreur', 'Veuillez sélectionner une catégorie pour l\'événement');
+      showToast('error', t('eventForm.alerts.error'), t('eventForm.alerts.selectCategory'));
       return;
     }
 
-    setRefreshing(true); // Changed from setLoading(true)
+    // Validation finale des dates
+    const startDateTime = new Date(startDate);
+    startDateTime.setHours(startTime.getHours(), startTime.getMinutes(), 0, 0);
+    
+    const endDateTime = new Date(endDate);
+    endDateTime.setHours(endTime.getHours(), endTime.getMinutes(), 0, 0);
+    
+    if (!validateDateTime(startDate, startTime, true) || !validateDateTime(endDate, endTime, false)) {
+      return;
+    }
+
+    // New validation for ticket prices
+    if (selectedPaymentMethods.length > 0) {
+      const hasZeroPriceTicket = ticketCategories.some(tc => tc.price === 0);
+      if (hasZeroPriceTicket) {
+        showToast('error', t('eventForm.alerts.error'), t('eventForm.alerts.allTicketPricesGreaterThanZero'));
+        return;
+      }
+    }
+
+    setLoading(true);
 
     try {
-      const startDateTime = new Date(startDate);
-      startDateTime.setHours(startTime.getHours());
-      startDateTime.setMinutes(startTime.getMinutes());
-      startDateTime.setSeconds(0);
-      startDateTime.setMilliseconds(0);
-
-      const endDateTime = new Date(endDate);
-      endDateTime.setHours(endTime.getHours());
-      endDateTime.setMinutes(endTime.getMinutes());
-      endDateTime.setSeconds(0);
-      endDateTime.setMilliseconds(0);
-
-      const eventData = new FormData();
-      eventData.append('title', formData.title);
-      eventData.append('description', formData.description);
-      eventData.append('location', formData.location);
-      eventData.append('category', category);
-      eventData.append('start_date', startDateTime.toISOString().slice(0, 19).replace('T', ' '));
-      eventData.append('end_date', endDateTime.toISOString().slice(0, 19).replace('T', ' '));
-      
-      const slimmedTicketCategories = ticketCategories.map(tc => ({
-        id: tc.id, // The fix is to include the id
-        name: tc.name,
-        price: tc.price,
-        quantity: tc.quantity,
-        modelId: tc.modelId,
-      }));
-      eventData.append('ticketCategories', JSON.stringify(slimmedTicketCategories));
-      
-      eventData.append('currency', currency);
-      eventData.append('payment_methods', JSON.stringify(selectedPaymentMethods));
-      eventData.append('payment_details', JSON.stringify(paymentDetails));
-
-      if (image) {
-        const filename = image.split('/').pop();
-        const match = /\.(\w+)$/.exec(filename); // Extrait l'extension
-        const type = match ? `image/${match[1]}` : `image`; // Détermine le type MIME
-
-        eventData.append('image', {
-          uri: image,
-          name: filename,
-          type: type,
-        } as any);
-      }
+      const eventData: any = {
+        title: formData.title,
+        description: formData.description,
+        location: formData.location,
+        category: category,
+        start_date: startDateTime.toISOString(),
+        end_date: endDateTime.toISOString(),
+        ticketCategories: ticketCategories.map(tc => ({
+          id: typeof tc.id === 'number' || !isNaN(parseInt(tc.id, 10)) ? tc.id : undefined,
+          name: tc.name,
+          price: tc.price,
+          quantity: tc.quantity,
+          modelId: tc.modelId,
+        })),
+        currency: currency,
+        payment_methods: selectedPaymentMethods,
+        payment_details: paymentDetails,
+      };
 
       if (isEditing) {
-        await eventService.updateEvent(eventId, eventData);
+        await eventService.updateEvent(eventId, eventData, image);
       } else {
-        await eventService.createEvent(eventData);
+        await eventService.createEvent(eventData, image);
       }
 
-      setRefreshing(false); // Changed from setLoading(false)
-      showToast(
-        'success',
-        'Succès',
-        `Événement ${isEditing ? 'modifié' : 'créé'} avec succès`
-      );
+      setLoading(false);
+      showToast('success', t('eventForm.alerts.success'), t('eventForm.alerts.eventSuccess', { action: isEditing ? t('eventForm.alerts.modified') : t('eventForm.alerts.created') }));
       navigation.goBack();
     } catch (e: any) {
-      setRefreshing(false); // Changed from setLoading(false)
-      console.error('Erreur:', e);
+      setLoading(false);
+  
 
       const message: string = e?.message || '';
-      // The network error is now handled by showToast in eventService.ts
-      showToast('error', 'Erreur', message || `Erreur lors de la ${isEditing ? 'modification' : 'création'} de l'événement`);
+      showToast('error', 'Erreur', message || t('eventForm.alerts.eventError', { action: isEditing ? t('eventForm.alerts.modification') : t('eventForm.alerts.creation') }));
     }
   };
 
@@ -1303,7 +1397,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
   }, []);
 
   const handleLocationSelected = async (lat: number, lng: number) => {
-    setSelectedLocation({ latitude: lat, longitude: lng, latitudeDelta: 0.0922, longitudeDelta: 0.0421 });
+    setSelectedLocation({ latitude: lat, longitude: lng });
     try {
       const [address] = await Location.reverseGeocodeAsync({
         latitude: lat,
@@ -1321,10 +1415,9 @@ const EventFormScreen = ({ navigation, route }: any) => {
         updateFormData('location', `${lat.toFixed(4)}, ${lng.toFixed(4)}`);
       }
     } catch (error) {
-      console.error('Geocode error:', error);
+  
       updateFormData('location', `${lat.toFixed(4)}, ${lng.toFixed(4)}`);
     }
-    // setShowMap(false); // MapPicker will call onClose itself
   };
 
   const clearForm = () => {
@@ -1334,10 +1427,14 @@ const EventFormScreen = ({ navigation, route }: any) => {
       location: '',
     });
     setImage(null);
-    setStartDate(new Date());
-    setStartTime(new Date());
-    setEndDate(new Date());
-    setEndTime(new Date());
+    const now = new Date();
+    now.setMinutes(now.getMinutes() + 1, 0, 0);
+    setStartDate(now);
+    setStartTime(now);
+    const end = new Date();
+    end.setHours(end.getHours() + 2, 0, 0, 0);
+    setEndDate(end);
+    setEndTime(end);
     setCategory(null);
     setSelectedLocation(null);
     setCurrentLocation(null);
@@ -1362,38 +1459,41 @@ const EventFormScreen = ({ navigation, route }: any) => {
     setExpandedPaymentMethods({
       mobile_money: true
     });
+    setEventCreatedAt(null);
   };
 
-
-
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: currentTheme.backgroundColor }]}>
-      <KeyboardAvoidingView 
+    <View style={[styles.container, { backgroundColor: currentTheme.backgroundColor }]}>
+      <StatusBar backgroundColor={currentTheme.headerColor} barStyle={theme === 'light' ? 'dark-content' : 'light-content'} />
+      <KeyboardAvoidingView
         style={styles.keyboardAvoidingContainer}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
-        <View style={[styles.header, { backgroundColor: BootstrapColors.primary }]}>
+        <View style={[styles.header, { backgroundColor: currentTheme.headerColor, paddingTop: insets.top }]}>
           <TouchableOpacity 
             style={styles.backButton}
             onPress={() => navigation.goBack()}
           >
-            <Icon name="chevron-left" color="#fff" size={24} />
+            <Icon name="chevron-left" color={currentTheme.headerTextColor} size={24} />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: '#fff' }]}>{isEditing ? 'Modifier l\'événement' : 'Créer un événement'}</Text>
+          <Text style={[styles.headerTitle, { color: currentTheme.headerTextColor }]}>{isEditing ? t('eventForm.header.edit') : t('eventForm.header.create')}</Text>
           <TouchableOpacity 
             style={styles.clearButton}
             onPress={() => clearForm()}
           >
-            <Icon name="trash-can-outline" color="#fff" size={20} />
+            <Icon name="trash-can-outline" color={currentTheme.headerTextColor} size={20} />
           </TouchableOpacity>
         </View>
 
-        <ScrollView 
+        <KeyboardAwareScrollView
+          ref={scrollViewRef}
           contentContainerStyle={styles.scrollContentContainer}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
+          enableOnAndroid={true}
+          extraScrollHeight={100}
+          enableAutomaticScroll={true}
         >
           <View style={[styles.section, { 
             backgroundColor: currentTheme.cardBackground,
@@ -1406,7 +1506,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
               borderBottomWidth: 1,
               paddingBottom: 8
             }]}>
-              <Icon name="image" size={16} color={BootstrapColors.primary} /> Image de l'événement
+              <Icon name="image" size={16} color={BootstrapColors.primary} /> {t('eventForm.imageSectionTitle')}
             </Text>
             <TouchableOpacity 
               style={[styles.imageContainer, { 
@@ -1421,13 +1521,13 @@ const EventFormScreen = ({ navigation, route }: any) => {
                   <Image source={{ uri: image }} style={styles.image} />
                   <View style={[styles.imageOverlay, { backgroundColor: 'rgba(0,0,0,0.6)' }]}>
                     <Icon name="camera" size={16} color="#fff" />
-                    <Text style={styles.overlayText}>Changer</Text>
+                    <Text style={styles.overlayText}>{t('eventForm.changeImage')}</Text>
                   </View>
                 </View>
               ) : (
                 <View style={styles.imagePlaceholder}>
                   <Icon name="image-plus" size={40} color={BootstrapColors.primary + '80'} />
-                  <Text style={[styles.imageText, { color: currentTheme.textColor }]}>Ajouter une image</Text>
+                  <Text style={[styles.imageText, { color: currentTheme.textColor }]}>{t('eventForm.addImage')}</Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -1444,13 +1544,13 @@ const EventFormScreen = ({ navigation, route }: any) => {
               borderBottomWidth: 1,
               paddingBottom: 8
             }]}>
-              <Icon name="information" size={16} color={BootstrapColors.info} /> Informations de base
+              <Icon name="information" size={16} color={BootstrapColors.info} /> {t('eventForm.sectionTitle.basicInfo')}
             </Text>
             
             <View style={styles.inputGroup}>
               <View style={[styles.labelContainer]}>
                 <Icon name="format-title" size={14} color={BootstrapColors.primary} /> 
-                <Text style={[styles.labelText, { color: currentTheme.textColor }]}>Titre de l'événement</Text>
+                <Text style={[styles.labelText, { color: currentTheme.textColor }]}>{t('eventForm.label.eventTitle')}</Text>
               </View>
               <View style={[styles.inputWithIcon, { 
                 backgroundColor: currentTheme.backgroundColor, 
@@ -1462,7 +1562,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
                 <Icon name="pencil" size={16} color={BootstrapColors.primary} style={styles.inputIcon} />
                 <OptimizedTextInput
                   style={[styles.input, { backgroundColor: 'transparent', color: currentTheme.textColor }]}
-                  placeholder="Nom de votre événement"
+                  placeholder={t('eventForm.titlePlaceholder')}
                   placeholderTextColor={theme === 'light' ? '#999' : '#777'}
                   value={formData.title}
                   onChangeText={(text: string) => updateFormData('title', text)}
@@ -1474,7 +1574,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
             <View style={styles.inputGroup}>
               <View style={styles.labelContainer}>
                 <Icon name="text" size={14} color={BootstrapColors.primary} />
-                <Text style={[styles.labelText, { color: currentTheme.textColor }]}>Description</Text>
+                <Text style={[styles.labelText, { color: currentTheme.textColor }]}>{t('eventForm.label.description')}</Text>
               </View>
               <View style={[styles.textAreaContainer, { 
                 backgroundColor: currentTheme.backgroundColor, 
@@ -1486,7 +1586,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
                 <Icon name="format-align-left" size={16} color={BootstrapColors.primary} style={styles.textAreaIcon} />
                 <OptimizedTextInput
                   style={[styles.textArea, { backgroundColor: 'transparent', color: currentTheme.textColor }]}
-                  placeholder="Décrivez votre événement..."
+                  placeholder={t('eventForm.descriptionPlaceholder')}
                   placeholderTextColor={theme === 'light' ? '#999' : '#777'}
                   multiline
                   numberOfLines={4}
@@ -1499,8 +1599,6 @@ const EventFormScreen = ({ navigation, route }: any) => {
             </View>
           </View>
 
-
-
           <View style={[styles.section, { 
             backgroundColor: currentTheme.cardBackground,
             borderLeftColor: BootstrapColors.warning,
@@ -1512,27 +1610,37 @@ const EventFormScreen = ({ navigation, route }: any) => {
               borderBottomWidth: 1,
               paddingBottom: 8
             }]}>
-              <Icon name="calendar-clock" size={16} color={BootstrapColors.warning} /> Date et Lieu
+              <Icon name="calendar-clock" size={16} color={BootstrapColors.warning} /> {t('eventForm.sectionTitle.dateLocation')}
             </Text>
             
-            <View style={styles.row}>
-              <View style={[styles.inputGroup, styles.flex]}>
-                <View style={styles.labelContainer}>
-                  <Icon name="calendar" size={14} color={BootstrapColors.warning} />
-                  <Text style={[styles.labelText, { color: currentTheme.textColor }]}>Date de début</Text>
+            {/* Avertissement adapté selon le mode */}
+            <>
+              {isEditing && startDate < (eventCreatedAt || new Date()) && (
+                <View style={[styles.warningBox, { backgroundColor: BootstrapColors.warning + '20', borderColor: BootstrapColors.warning }]}>
+                  <Icon name="alert" size={16} color={BootstrapColors.warning} />
+                  <Text style={[styles.warningText, { color: BootstrapColors.warning }]}>
+                    {t('eventForm.alerts.startDateWarningEdit', { date: eventCreatedAt ? eventCreatedAt.toLocaleDateString(i18n.language) : t('eventForm.unknownDate') })}
+                  </Text>
                 </View>
-                <TouchableOpacity 
-                  onPress={() => setShowStartDatePicker(true)} 
-                  style={[styles.dateButton, { 
-                    backgroundColor: currentTheme.backgroundColor, 
-                    borderColor: currentTheme.borderColor,
-                    borderWidth: 1,
+              )}
+              <View style={styles.row}>
+                <View style={[styles.inputGroup, styles.flex]}>
+                  <View style={styles.labelContainer}>
+                    <Icon name="calendar" size={14} color={BootstrapColors.warning} />
+                    <Text style={[styles.labelText, { color: currentTheme.textColor }]}>{t('eventForm.label.startDate')}</Text>
+                  </View>
+                  <TouchableOpacity 
+                    onPress={() => setShowStartDatePicker(true)} 
+                    style={[styles.dateButton, { 
+                      backgroundColor: currentTheme.backgroundColor, 
+                      borderColor: currentTheme.borderColor,
+                      borderWidth: 1,
                     borderLeftColor: BootstrapColors.warning,
                     borderLeftWidth: 3
                   }]} 
                 >
                   <Icon name="calendar-outline" size={16} color={BootstrapColors.warning} style={{ marginRight: 8 }} />
-                  <Text style={{ color: currentTheme.textColor, flex: 1 }}>{startDate.toLocaleDateString('fr-FR')}</Text>
+                  <Text style={{ color: currentTheme.textColor, flex: 1 }}>{startDate.toLocaleDateString(i18n.language)}</Text>
                 </TouchableOpacity>
                 {showStartDatePicker && (
                   <DateTimePicker
@@ -1542,6 +1650,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
                     is24Hour={true}
                     display="default"
                     onChange={onStartDateChange}
+                    minimumDate={isEditing ? undefined : new Date()} // Seulement en mode création
                   />
                 )}
               </View>
@@ -1551,7 +1660,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
               <View style={[styles.inputGroup, styles.flex]}>
                 <View style={styles.labelContainer}>
                   <Icon name="clock" size={14} color={BootstrapColors.warning} />
-                  <Text style={[styles.labelText, { color: currentTheme.textColor }]}>Heure de début</Text>
+                  <Text style={[styles.labelText, { color: currentTheme.textColor }]}>{t('eventForm.label.startTime')}</Text>
                 </View>
                 <TouchableOpacity 
                   onPress={() => setShowStartTimePicker(true)} 
@@ -1565,7 +1674,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
                 >
                   <Icon name="clock-outline" size={16} color={BootstrapColors.warning} style={{ marginRight: 8 }} />
                   <Text style={{ color: currentTheme.textColor, flex: 1 }}>
-                    {startTime.toLocaleTimeString('fr-FR', { 
+                    {startTime.toLocaleTimeString(i18n.language, { 
                       hour: '2-digit', 
                       minute: '2-digit' 
                     })}
@@ -1588,7 +1697,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
               <View style={[styles.inputGroup, styles.flex]}>
                 <View style={styles.labelContainer}>
                   <Icon name="calendar" size={14} color={BootstrapColors.warning} />
-                  <Text style={[styles.labelText, { color: currentTheme.textColor }]}>Date de fin</Text>
+                  <Text style={[styles.labelText, { color: currentTheme.textColor }]}>{t('eventForm.label.endDate')}</Text>
                 </View>
                 <TouchableOpacity 
                   onPress={() => setShowEndDatePicker(true)} 
@@ -1601,7 +1710,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
                   }]} 
                 >
                   <Icon name="calendar-outline" size={16} color={BootstrapColors.warning} style={{ marginRight: 8 }} />
-                  <Text style={{ color: currentTheme.textColor, flex: 1 }}>{endDate.toLocaleDateString('fr-FR')}</Text>
+                  <Text style={{ color: currentTheme.textColor, flex: 1 }}>{endDate.toLocaleDateString(i18n.language)}</Text>
                 </TouchableOpacity>
                 {showEndDatePicker && (
                   <DateTimePicker
@@ -1611,7 +1720,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
                     is24Hour={true}
                     display="default"
                     onChange={onEndDateChange}
-                    minimumDate={startDate}
+                    minimumDate={startDate} // Empêche la sélection de dates antérieures à la date de début
                   />
                 )}
               </View>
@@ -1621,7 +1730,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
               <View style={[styles.inputGroup, styles.flex]}>
                 <View style={styles.labelContainer}>
                   <Icon name="clock" size={14} color={BootstrapColors.warning} />
-                  <Text style={[styles.labelText, { color: currentTheme.textColor }]}>Heure de fin</Text>
+                  <Text style={[styles.labelText, { color: currentTheme.textColor }]}>{t('eventForm.label.endTime')}</Text>
                 </View>
                 <TouchableOpacity 
                   onPress={() => setShowEndTimePicker(true)} 
@@ -1635,7 +1744,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
                 >
                   <Icon name="clock-outline" size={16} color={BootstrapColors.warning} style={{ marginRight: 8 }} />
                   <Text style={{ color: currentTheme.textColor, flex: 1 }}>
-                    {endTime.toLocaleTimeString('fr-FR', { 
+                    {endTime.toLocaleTimeString(i18n.language, { 
                       hour: '2-digit', 
                       minute: '2-digit' 
                     })}
@@ -1657,7 +1766,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
             <View style={styles.inputGroup}>
               <View style={styles.labelContainer}>
                 <Icon name="map-marker" size={14} color={BootstrapColors.warning} />
-                <Text style={[styles.labelText, { color: currentTheme.textColor }]}>Lieu</Text>
+                <Text style={[styles.labelText, { color: currentTheme.textColor }]}>{t('eventForm.label.location')}</Text>
               </View>
               <View style={styles.locationContainer}>
                 <View style={[styles.locationInputContainer, { 
@@ -1670,20 +1779,22 @@ const EventFormScreen = ({ navigation, route }: any) => {
                   <Icon name="map-marker-outline" size={16} color={BootstrapColors.warning} style={{ marginRight: 8 }} />
                   <OptimizedTextInput
                     style={[styles.locationInput, { color: currentTheme.textColor }]}
-                    placeholder="Adresse de l'événement"
+                    placeholder={t('eventForm.locationPlaceholder')}
                     placeholderTextColor={theme === 'light' ? '#999' : '#777'}
                     value={formData.location}
                     onChangeText={(text: string) => updateFormData('location', text)}
                     returnKeyType="next"
                   />
                 </View>
-                                <TouchableOpacity
-                                  style={[styles.mapButton, { backgroundColor: BootstrapColors.warning }]}
-                                  onPress={openMapWithLocation}
-                                >
-                                  <Icon name="map" size={20} color="#fff" />
-                                </TouchableOpacity>              </View>
+                <TouchableOpacity
+                  style={[styles.mapButton, { backgroundColor: BootstrapColors.warning }]}
+                  onPress={openMapWithLocation}
+                >
+                  <Icon name="map" size={20} color="#fff" />
+                </TouchableOpacity>
+              </View>
             </View>
+            </>
           </View>
 
           <View style={[styles.section, { 
@@ -1711,7 +1822,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
               paddingBottom: 8,
               marginBottom: 20
             }]}>
-              <Icon name="credit-card" size={16} color={BootstrapColors.danger} /> Paramètres de Paiement
+              <Icon name="credit-card" size={16} color={BootstrapColors.danger} /> {t('eventForm.paymentSectionTitle')}
             </Text>
             
             <View style={{ marginBottom: 25 }}>
@@ -1720,13 +1831,14 @@ const EventFormScreen = ({ navigation, route }: any) => {
                 onSelectCurrency={setCurrency}
                 theme={theme}
                 currentTheme={currentTheme}
+                isDisabled={selectedPaymentMethods.length === 0}
               />
             </View>
 
             <View style={styles.inputGroup}>
               <View style={[styles.labelContainer, { marginBottom: 15 }]}>
                 <Icon name="cash-multiple" size={16} color={BootstrapColors.danger} />
-                <Text style={[styles.labelText, { color: currentTheme.textColor }]}>Moyens de paiement acceptés</Text>
+                <Text style={[styles.labelText, { color: currentTheme.textColor }]}>{t('eventForm.acceptedPaymentsLabel')}</Text>
               </View>
               
               <View style={styles.paymentMethodsContainer}>
@@ -1769,7 +1881,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
             </View>
           </View>
 
-          <View style={[styles.section, { 
+          <View ref={ticketCategoriesRef} style={[styles.section, { 
             backgroundColor: currentTheme.cardBackground,
             borderLeftColor: BootstrapColors.secondary,
             borderLeftWidth: 4 
@@ -1778,7 +1890,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
               <Text style={[styles.sectionTitle, { 
                 color: currentTheme.textColor,
               }]}>
-                <Icon name="ticket" size={16} color={BootstrapColors.secondary} /> Catégories de billets
+                <Icon name="ticket" size={16} color={BootstrapColors.secondary} /> {t('eventForm.ticketCategoriesSectionTitle')}
               </Text>
               <TouchableOpacity 
                 style={[styles.addCategoryButton, { 
@@ -1788,13 +1900,13 @@ const EventFormScreen = ({ navigation, route }: any) => {
                 onPress={addTicketCategory}
               >
                 <Icon name="plus" size={18} color={BootstrapColors.secondary} />
-                <Text style={[styles.addCategoryText, { color: BootstrapColors.secondary }]}>Ajouter</Text>
+                <Text style={[styles.addCategoryText, { color: BootstrapColors.secondary }]}>{t('eventForm.add')}</Text>
               </TouchableOpacity>
             </View>
 
             {ticketCategories.map((ticketCategory, index) => (
               <TicketCategoryItem
-                key={ticketCategory.id}
+                key={`ticket-category-${ticketCategory.id}`}
                 ticketCategory={ticketCategory}
                 index={index}
                 updateTicketCategory={updateTicketCategory}
@@ -1809,48 +1921,48 @@ const EventFormScreen = ({ navigation, route }: any) => {
                 t={t}
                 onPreview={handlePreview}
                 eventPreviewData={{
-                  title: formData.title || 'Nom de l\'événement',
+                  title: formData.title || t('eventForm.previewTitle'),
                   start_date: new Date(startDate).toISOString(),
-                  location: formData.location || 'Lieu de l\'événement',
+                  location: formData.location || t('eventForm.previewLocation'),
                   image_url: image || undefined,
                 }}
               />
             ))}
           </View>
 
-          <View style={styles.actionButtons}>
+          <View style={[styles.actionButtons, { borderColor: currentTheme.borderColor }]}>
             <TouchableOpacity
               style={[styles.cancelButton, { 
                 borderColor: BootstrapColors.danger,
                 backgroundColor: 'transparent'
-              }, refreshing && styles.buttonDisabled]}
+              }, loading && styles.buttonDisabled]}
               onPress={() => navigation.goBack()}
-              disabled={refreshing}
+              disabled={loading}
             >
               <Icon name="close" size={18} color={BootstrapColors.danger} />
-              <Text style={[styles.cancelButtonText, { color: BootstrapColors.danger }]}>Annuler</Text>
+              <Text style={[styles.cancelButtonText, { color: BootstrapColors.danger }]}>{t('eventForm.cancelButton')}</Text>
             </TouchableOpacity>
             
             <TouchableOpacity
               style={[
                 styles.submitButton,
                 { backgroundColor: BootstrapColors.success },
-                refreshing && styles.submitButtonDisabled,
+                loading && styles.submitButtonDisabled,
               ]}
               onPress={handleSubmit}
-              disabled={refreshing}
+              disabled={loading}
             >
-              {refreshing ? (
+              {loading ? (
                 <ActivityIndicator size="small" color="#fff" />
               ) : (
                 <>
                   <Icon name="check" size={18} color="#fff" />
-                  <Text style={styles.submitButtonText}>{isEditing ? 'Mettre à jour' : 'Créer'}</Text>
+                  <Text style={[styles.submitButtonText, { color: currentTheme.headerTextColor }]}>{isEditing ? t('eventForm.updateButton') : t('eventForm.createButton')}</Text>
                 </>
               )}
             </TouchableOpacity>
           </View>
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </KeyboardAvoidingView>
       
       {isPreviewModalVisible && <TicketPreviewModal
@@ -1872,7 +1984,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
         onLocationSelected={handleLocationSelected}
         initialSearchQuery={formData.location}
       />
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -1892,9 +2004,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingVertical: 20,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    paddingBottom: 25,
+    borderBottomLeftRadius: 50,
+    borderBottomRightRadius: 50,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
@@ -1902,10 +2014,11 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   backButton: {
-    padding: 8,
+    padding: 12,
+
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: 'bold',
   },
   clearButton: {
@@ -2065,13 +2178,13 @@ const styles = StyleSheet.create({
   },
   cancelButton: {
     flex: 1,
-    borderWidth: 1,
-    paddingVertical: 14,
-    borderRadius: 10,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 8,
+    paddingVertical: 12,
+    marginRight: 10,
+    borderRadius: 25, // Augmenté pour un look plus doux
+    borderWidth: 1,
   },
   cancelButtonText: {
     fontSize: 15,
@@ -2080,7 +2193,7 @@ const styles = StyleSheet.create({
   submitButton: {
     flex: 2,
     paddingVertical: 14,
-    borderRadius: 10,
+    borderRadius: 25, // Augmenté pour un look plus doux
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
@@ -2093,6 +2206,63 @@ const styles = StyleSheet.create({
   },
   submitButtonDisabled: {
     opacity: 0.6,
+  },
+  currencySelectButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    height: 50,
+  },
+  currencySelectButtonText: {
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  modalContent: {
+    width: '80%',
+    borderRadius: 10,
+    padding: 20,
+    alignItems: 'stretch',
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  modalOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderRadius: 8,
+    marginBottom: 10,
+    justifyContent: 'space-between',
+  },
+  modalOptionText: {
+    fontSize: 16,
+    marginLeft: 10,
+    flex: 1,
+  },
+  modalCloseButton: {
+    marginTop: 20,
+    padding: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  modalCloseButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
   buttonDisabled: {
     opacity: 0.5,
@@ -2158,7 +2328,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: 'space-between',
   },
-
   modelInfo: {
     flex: 1,
     marginLeft: 12,
@@ -2170,53 +2339,6 @@ const styles = StyleSheet.create({
   },
   modelDescription: {
     fontSize: 12,
-  },
-  modelsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 12,
-  },
-  modelOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    flex: 1,
-    minWidth: '48%',
-    marginBottom: 8,
-    gap: 8,
-  },
-  modelOptionIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modelOptionText: {
-    fontSize: 12,
-    flex: 1,
-  },
-  miniPreviewContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    overflow: 'hidden',
-  },
-  selectedOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0, 123, 255, 0.3)', // Bootstrap primary with transparency
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: 8,
   },
   addCategoryButton: {
     paddingHorizontal: 16,
@@ -2266,46 +2388,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 10,
-  },
-  mapHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 20,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  mapHeaderTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  confirmButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-    elevation: 4,
-  },
-  confirmButtonText: {
-    fontWeight: 'bold',
-    fontSize: 14,
-  },
-  mapContainer: {
-    flex: 1,
-    position: 'relative',
-  },
-  map: {
-    width: '100%',
-    height: '100%',
   },
   locationContainer: {
     flexDirection: 'row',
@@ -2441,6 +2523,41 @@ const styles = StyleSheet.create({
     padding: 16,
     borderTopWidth: 1,
     borderTopColor: '#e0e0e0',
+  },
+  // Nouveaux styles pour les validations
+  warningBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 16,
+    borderWidth: 1,
+    gap: 8,
+  },
+  warningText: {
+    fontSize: 12,
+    fontWeight: '500',
+    flex: 1,
+  },
+  dateSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 8,
+    marginTop: 16,
+    borderWidth: 1,
+    gap: 8,
+  },
+  dateSummaryText: {
+    fontSize: 12,
+    fontWeight: '500',
+    flex: 1,
+  },
+  priceErrorText: {
+    color: BootstrapColors.danger,
+    fontSize: 12,
+    marginTop: 4,
+    marginLeft: 8,
   },
 });
 

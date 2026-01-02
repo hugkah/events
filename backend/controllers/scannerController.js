@@ -19,7 +19,7 @@ const getEventScanners = async (req, res) => {
 
     try {
         if (!await isOrganizer(requesterId, eventId)) {
-            return res.status(403).json({ message: 'Action non autorisée. Seul l\'organisateur peut voir la liste des scanners.' });
+            return res.status(403).json({ message: req.__('unauthorizedOrganizerViewScanners') });
         }
 
         const [scanners] = await pool.execute(
@@ -33,7 +33,7 @@ const getEventScanners = async (req, res) => {
         res.status(200).json(scanners);
 
     } catch (error) {
-        res.status(500).json({ message: 'Erreur serveur', error: error.message });
+        res.status(500).json({ message: req.__('serverError'), error: error.message });
     }
 };
 
@@ -45,18 +45,18 @@ const addScanner = async (req, res) => {
     const requesterId = req.user.id;
 
     if (!event_id || !scanner_user_id) {
-        return res.status(400).json({ message: "L'ID de l'événement et l'ID de l'utilisateur à ajouter sont requis." });
+        return res.status(400).json({ message: req.__('eventIdAndUserIdToAddRequired') });
     }
 
     try {
         if (!await isOrganizer(requesterId, event_id)) {
-            return res.status(403).json({ message: 'Action non autorisée. Seul l\'organisateur peut ajouter un scanner.' });
+            return res.status(403).json({ message: req.__('unauthorizedOrganizerAddScanner') });
         }
         
         // Vérifier que l'utilisateur à ajouter existe
         const [userExists] = await pool.execute('SELECT id FROM users WHERE id = ?', [scanner_user_id]);
         if(userExists.length === 0) {
-            return res.status(404).json({ message: "L'utilisateur que vous essayez d'ajouter n'existe pas."});
+            return res.status(404).json({ message: req.__('userToAddDoesNotExist') });
         }
 
         await pool.execute(
@@ -64,13 +64,12 @@ const addScanner = async (req, res) => {
             [event_id, scanner_user_id]
         );
 
-        res.status(201).json({ message: 'Scanner ajouté avec succès.' });
-
+        res.status(201).json({ message: req.__('scannerAddedSuccessfully') });
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {
-            return res.status(409).json({ message: 'Cet utilisateur est déjà un scanner pour cet événement.' });
+            return res.status(409).json({ message: req.__('userAlreadyScannerForEvent') });
         }
-        res.status(500).json({ message: 'Erreur serveur', error: error.message });
+        res.status(500).json({ message: req.__('serverError'), error: error.message });
     }
 };
 
@@ -82,16 +81,16 @@ const removeScanner = async (req, res) => {
     const requesterId = req.user.id;
     
     if (!event_id || !scanner_user_id) {
-        return res.status(400).json({ message: "L'ID de l'événement et l'ID de l'utilisateur à supprimer sont requis." });
+        return res.status(400).json({ message: req.__('eventIdAndUserIdToRemoveRequired') });
     }
 
     try {
         if (!await isOrganizer(requesterId, event_id)) {
-            return res.status(403).json({ message: 'Action non autorisée. Seul l\'organisateur peut supprimer un scanner.' });
+            return res.status(403).json({ message: req.__('unauthorizedOrganizerRemoveScanner') });
         }
         
         if (requesterId === parseInt(scanner_user_id, 10)) {
-            return res.status(400).json({ message: "L'organisateur ne peut pas se retirer lui-même de la liste des scanners." });
+            return res.status(400).json({ message: req.__('organizerCannotRemoveSelf') });
         }
 
         const [result] = await pool.execute(
@@ -100,13 +99,12 @@ const removeScanner = async (req, res) => {
         );
 
         if (result.affectedRows === 0) {
-            return res.status(404).json({ message: "Cet utilisateur n'était pas un scanner pour cet événement." });
+            return res.status(404).json({ message: req.__('userWasNotScannerForEvent') });
         }
 
-        res.status(200).json({ message: 'Scanner supprimé avec succès.' });
-
+        res.status(200).json({ message: req.__('scannerRemovedSuccessfully') });
     } catch (error) {
-        res.status(500).json({ message: 'Erreur serveur', error: error.message });
+        res.status(500).json({ message: req.__('serverError'), error: error.message });
     }
 };
 

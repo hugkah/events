@@ -1,33 +1,44 @@
-import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
+import React, { useContext } from 'react';
+import { View, Text, StyleSheet, ScrollView, StatusBar } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BootstrapColors } from '../constant/couleur';
+import { darkTheme, lightTheme } from '../constant/theme';
+import { ThemeContext } from '../context/ThemeContext';
+
+import { useTranslation } from 'react-i18next'; // Import useTranslation
 
 const faqs = [
   {
-    question: 'Comment puis-je créer un événement ?',
-    answer: 'Pour créer un événement, allez dans l\'onglet "Créer un événement" et remplissez le formulaire.',
+    question: 'helpCenter.faq.q1',
+    answer: 'helpCenter.faq.a1',
   },
   {
-    question: 'Comment puis-je voir mes événements ?',
-    answer: 'Vous pouvez voir vos événements dans l\'onglet "Mes événements".',
+    question: 'helpCenter.faq.q2',
+    answer: 'helpCenter.faq.a2',
   },
   {
-    question: 'Comment puis-je modifier mon profil ?',
-    answer: 'Vous pouvez modifier votre profil dans le menu latéral, en cliquant sur "Profil".',
+    question: 'helpCenter.faq.q3',
+    answer: 'helpCenter.faq.a3',
   },
 ];
 
 const HelpCenterScreen = () => {
+  const { theme } = useContext(ThemeContext);
+  const currentTheme = theme === 'light' ? lightTheme : darkTheme;
+  const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Centre d\'aide</Text>
+    <SafeAreaView style={[styles.container, { backgroundColor: currentTheme.backgroundColor }]} edges={['right', 'bottom', 'left']}>
+      <StatusBar backgroundColor={currentTheme.headerColor} barStyle={theme === 'light' ? 'dark-content' : 'light-content'} />
+      <View style={[styles.header, { backgroundColor: currentTheme.headerColor, paddingTop: insets.top }]}>
+        <Text style={[styles.headerTitle, { color: currentTheme.headerTextColor }]}>{t('helpCenter.headerTitle')}</Text>
       </View>
       <ScrollView style={styles.content}>
         {faqs.map((faq, index) => (
           <View key={index} style={styles.faqItem}>
-            <Text style={styles.question}>{faq.question}</Text>
-            <Text style={styles.answer}>{faq.answer}</Text>
+            <Text style={[styles.question, { color: currentTheme.textColor }]}>{t(faq.question)}</Text>
+            <Text style={[styles.answer, { color: currentTheme.textColor }]}>{t(faq.answer)}</Text>
           </View>
         ))}
       </ScrollView>
@@ -41,7 +52,7 @@ const styles = StyleSheet.create({
     backgroundColor: BootstrapColors.default,
   },
   header: {
-    padding: 20,
+    paddingBottom: 20,
     borderBottomWidth: 1,
     borderBottomColor: '#ccc',
     alignItems: 'center',
