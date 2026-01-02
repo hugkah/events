@@ -255,8 +255,8 @@ const createEvent = async (req, res) => {
                   currency || 'XOF',
                   req.user.id,
                   imageUrl,
-                  JSON.stringify(parsedPaymentMethods),
-                  JSON.stringify(parsedPaymentDetails)      ]
+                  parsedPaymentMethods ? JSON.stringify(parsedPaymentMethods) : null,
+                  parsedPaymentDetails ? JSON.stringify(parsedPaymentDetails) : null      ]
     );
     const eventId = result.insertId;
 
@@ -398,8 +398,8 @@ const updateEvent = async (req, res) => {
         category || event[0].category,
         currency || event[0].currency,
         imageUrl,
-        JSON.stringify(parsedPaymentMethods),
-        JSON.stringify(parsedPaymentDetails),
+        parsedPaymentMethods ? JSON.stringify(parsedPaymentMethods) : null,
+        parsedPaymentDetails ? JSON.stringify(parsedPaymentDetails) : null,
         eventId
       ]
     );
