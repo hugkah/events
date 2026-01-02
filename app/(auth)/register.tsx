@@ -17,10 +17,10 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { darkTheme, lightTheme } from '../../src/constant/theme';
 import { ThemeContext } from '../../src/context/ThemeContext';
-import { lightTheme, darkTheme } from '../../src/constant/theme';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import authService from '../../src/services/authService';
+import * as authService from '../../src/services/authService';
 import { auth } from '../../src/utils/mockFirebase';
 import { showToast } from '../../src/utils/toast';
 
@@ -30,6 +30,7 @@ const RegisterScreen = () => {
   const { t } = useTranslation();
   const { theme } = useContext(ThemeContext);
   const currentTheme = theme === 'light' ? lightTheme : darkTheme;
+  const insets = useSafeAreaInsets();
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -93,22 +94,12 @@ const RegisterScreen = () => {
   };
 
   const checkPasswordStrength = (password: string) => {
-    let strength = 0;
-    if (password.length >= 8) strength++;
-    if (/[A-Z]/.test(password)) strength++;
-    if (/[a-z]/.test(password)) strength++;
-    if (/[0-9]/.test(password)) strength++;
-    if (/[^A-Za-z0-9]/.test(password)) strength++; // Special character
-    return strength;
+    return password.length >= 6 ? 1 : 0; // 1 if meets min length, 0 otherwise
   };
 
   const validatePassword = (password: string) => {
     if (!password) return t('auth.register.alerts.passwordRequired');
-    if (password.length < 8) return t('auth.register.alerts.passwordTooShort');
-    if (!/[A-Z]/.test(password)) return t('auth.register.alerts.passwordMissingUppercase');
-    if (!/[a-z]/.test(password)) return t('auth.register.alerts.passwordMissingLowercase'); // New translation key needed
-    if (!/[0-9]/.test(password)) return t('auth.register.alerts.passwordMissingNumber');
-    if (!/[^A-Za-z0-9]/.test(password)) return t('auth.register.alerts.passwordMissingSpecial');
+    if (password.length < 6) return t('auth.register.alerts.passwordTooShort');
     return '';
   };
 
@@ -164,24 +155,16 @@ const RegisterScreen = () => {
   const getStrengthColor = (strength: number) => {
     const { BootstrapColors } = currentTheme;
     switch (strength) {
-      case 0: return '#ccc';
-      case 1: return BootstrapColors.danger;
-      case 2: return BootstrapColors.warning;
-      case 3: return BootstrapColors.info;
-      case 4: return BootstrapColors.success;
-      case 5: return BootstrapColors.primary;
+      case 0: return '#ccc'; // Too short
+      case 1: return BootstrapColors.success; // Meets minimum length
       default: return '#ccc';
     }
   };
 
   const getStrengthText = (strength: number) => {
     switch (strength) {
-      case 0: return t('auth.register.passwordStrength.none');
-      case 1: return t('auth.register.passwordStrength.weak');
-      case 2: return t('auth.register.passwordStrength.fair');
-      case 3: return t('auth.register.passwordStrength.good');
-      case 4: return t('auth.register.passwordStrength.strong');
-      case 5: return t('auth.register.passwordStrength.veryStrong');
+      case 0: return t('auth.register.passwordStrength.tooShort'); // Need to add this translation key
+      case 1: return t('auth.register.passwordStrength.meetsRequirement'); // Need to add this translation key
       default: return '';
     }
   };
@@ -223,7 +206,12 @@ const RegisterScreen = () => {
 
     setLoading(true);
     try {
-      await authService.register(formData);
+      const trimmedFormData = {
+        display_name: `${formData.firstName} ${formData.lastName}`.trim(), // Combine first and last name for display_name
+        email: formData.email.trim(),
+        password: formData.password.trim(),
+      };
+      await authService.register(trimmedFormData);
       showToast('success', t('auth.register.alerts.success'), t('auth.register.alerts.accountCreated'));
       router.push('/(auth)/login');
     } catch (error: any) {
@@ -239,14 +227,10 @@ const RegisterScreen = () => {
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={insets.top}
     >
       <StatusBar barStyle={theme === 'light' ? "dark-content" : "light-content"} backgroundColor={currentTheme.backgroundColor} />
       <SafeAreaView style={styles.safeArea}>
-        <ScrollView
-          contentContainerStyle={styles.scrollContainer}
-          showsVerticalScrollIndicator={false}
-        >
-
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.backButton}
@@ -260,6 +244,11 @@ const RegisterScreen = () => {
             <Text style={styles.appTagline}>{t('auth.register.appTagline')}</Text>
           </View>
         </View>
+
+        <ScrollView
+          contentContainerStyle={styles.scrollContainer}
+          showsVerticalScrollIndicator={false}
+        >
 
         <View style={styles.formContainer}>
           <Text style={styles.welcomeTitle}>{t('auth.register.welcomeTitle')}</Text>
@@ -337,11 +326,6 @@ const RegisterScreen = () => {
           </View>
           {passwordError ? <Text style={styles.errorText}>{passwordError}</Text> : null}
           
-          <View style={styles.strengthIndicatorContainer}>
-            <View style={[styles.strengthBar, { width: `${passwordStrength * 20}%`, backgroundColor: getStrengthColor(passwordStrength)}]} />
-          </View>
-          <Text style={[styles.strengthText, {color: getStrengthColor(passwordStrength)}]}>{getStrengthText(passwordStrength)}</Text>
-
           <View style={[styles.inputContainer, confirmPasswordError ? styles.inputError : {}]}>
             <Ionicons name="lock-closed-outline" size={20} color={currentTheme.BootstrapColors.secondary} style={styles.inputIcon} />
             <TextInput
@@ -366,7 +350,9 @@ const RegisterScreen = () => {
             </TouchableOpacity>
           </View>
           {confirmPasswordError ? <Text style={styles.errorText}>{confirmPasswordError}</Text> : null}
-
+          {formData.password.length > 0 && ( // Display strength text only if password is typed
+            <Text style={[styles.strengthText, {color: getStrengthColor(passwordStrength)}]}>{getStrengthText(passwordStrength)}</Text>
+          )}
 
           <View style={styles.termsContainer}>
             <TouchableOpacity
@@ -454,8 +440,7 @@ const getStyles = (theme: typeof lightTheme) => StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    paddingTop: 30,
-    paddingBottom: 20,
+    paddingBottom: 50,
     backgroundColor: theme.cardBackground,
     borderBottomLeftRadius: 30,
     borderBottomRightRadius: 30,
@@ -467,7 +452,7 @@ const getStyles = (theme: typeof lightTheme) => StyleSheet.create({
   backButton: {
     position: 'absolute',
     left: 20,
-    top: 30,
+    top: 5,
     padding: 8,
   },
   logoContainer: {
@@ -632,7 +617,7 @@ const getStyles = (theme: typeof lightTheme) => StyleSheet.create({
   separator: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 30,
   },
   separatorLine: {
     flex: 1,
@@ -648,7 +633,7 @@ const getStyles = (theme: typeof lightTheme) => StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 30,
+    marginBottom: 5,
   },
   loginText: {
     fontSize: 14,

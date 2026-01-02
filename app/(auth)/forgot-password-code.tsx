@@ -18,7 +18,7 @@ import {
   View
 } from 'react-native';
 import * as Animatable from 'react-native-animatable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BootstrapColors } from '../../src/constant/couleur';
 import { darkTheme, lightTheme } from '../../src/constant/theme';
 import { ThemeContext } from '../../src/context/ThemeContext';
@@ -111,6 +111,7 @@ const ForgotPasswordCodeScreen = () => {
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <StatusBar barStyle={theme === 'light' ? 'dark-content' : 'light-content'} backgroundColor={currentTheme.backgroundColor} />
+      <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         
         <Animatable.View animation="fadeIn" duration={600} style={styles.header}>
@@ -173,6 +174,7 @@ const ForgotPasswordCodeScreen = () => {
             </TouchableOpacity>
         </Animatable.View>
       </ScrollView>
+      </SafeAreaView>
     </KeyboardAvoidingView>
   );
 };

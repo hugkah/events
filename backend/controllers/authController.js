@@ -29,21 +29,30 @@ const generateToken = (id) => {
 const registerUser = async (req, res) => {
   const { display_name, email, password } = req.body;
 
-  if (!display_name || !email || !password) {
-    return res.status(400).json({ message: req.__('fillAllFields') });  }
+  const trimmedEmail = email ? email.trim() : '';
+  const trimmedPassword = password ? password.trim() : '';
+
+  if (!trimmedEmail || !trimmedPassword || !display_name) {
+    return res.status(400).json({ message: req.__('allFieldsRequired') });
+  }
+
+  // Password length validation (minimum 6 characters)
+  if (trimmedPassword.length < 6) {
+    return res.status(400).json({ message: req.__('passwordTooShort') });
+  }
 
   try {
-    const [userExists] = await pool.execute('SELECT * FROM users WHERE email = ?', [email]);
+    const [userExists] = await pool.execute('SELECT * FROM users WHERE email = ?', [trimmedEmail]);
     if (userExists.length > 0) {
       return res.status(400).json({ message: req.__('userAlreadyExists') });
     }
 
     const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
+    const hashedPassword = await bcrypt.hash(trimmedPassword, salt);
 
     const [result] = await pool.execute(
       'INSERT INTO users (display_name, email, password_hash) VALUES (?, ?, ?)',
-      [display_name, email, hashedPassword]
+      [display_name, trimmedEmail, hashedPassword]
     );
     const newUser_id = result.insertId;
 
@@ -66,8 +75,9 @@ const registerUser = async (req, res) => {
 // @route   POST /api/auth/login
 // @access  Public
 const loginUser = async (req, res) => {
-  const { email, password } = req.body;
-
+      const { email, password } = req.body;
+      const trimmedEmail = email.trim();
+      const trimmedPassword = password.trim();
   try {
     const [user] = await pool.execute('SELECT * FROM users WHERE email = ?', [email]);
 

@@ -19,6 +19,7 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '../../src/context/AuthContext';
 import { auth } from '../../src/utils/mockFirebase';
@@ -33,6 +34,7 @@ const LoginScreen = () => {
   const { t } = useTranslation();
   const { theme: appTheme } = useContext(ThemeContext);
   const currentTheme = appTheme === 'light' ? lightTheme : darkTheme;
+  const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailError, setEmailError] = useState('');
@@ -144,8 +146,10 @@ const LoginScreen = () => {
     setLoading(true);
 
     try {
+      const trimmedEmail = email.trim();
+      const trimmedPassword = password.trim();
       // Use the signIn function from the context
-      await signIn({ email, password });
+      await signIn({ email: trimmedEmail, password: trimmedPassword });
       // Navigation is now handled by the root layout, no need for router.replace here
     } catch (error: any) {
       // The error is thrown from the authService, so we can display it
@@ -190,12 +194,7 @@ const LoginScreen = () => {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <StatusBar barStyle={appTheme === 'light' ? "dark-content" : "light-content"} backgroundColor={currentTheme.backgroundColor} />
-      <ScrollView
-        contentContainerStyle={styles.scrollContainer}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        
+      <SafeAreaView style={styles.safeArea}>
         <View style={styles.header}>
           <View style={styles.logoContainer}>
             <Ionicons name="calendar" size={60} color={currentTheme.BootstrapColors.primary} />
@@ -204,6 +203,11 @@ const LoginScreen = () => {
           </View>
         </View>
 
+        <ScrollView
+          contentContainerStyle={styles.scrollContainer}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
         <View style={styles.formContainer}>
           <Text style={styles.welcomeTitle}>{t('auth.login.welcomeTitle')}</Text>
           <Text style={styles.subtitle}>{t('auth.login.subtitle')}</Text>
@@ -331,11 +335,16 @@ const LoginScreen = () => {
           </View>
         </View>
       </ScrollView>
+      </SafeAreaView>
     </KeyboardAvoidingView>
   );
 };
 
 const getStyles = (theme: typeof lightTheme) => StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: theme.backgroundColor,
+  },
   container: {
     flex: 1,
     backgroundColor: theme.backgroundColor,

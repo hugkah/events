@@ -1,22 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ActivityIndicator,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    ActivityIndicator,
+    Keyboard,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import * as Animatable from 'react-native-animatable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BootstrapColors } from '../../src/constant/couleur';
 import { darkTheme, lightTheme } from '../../src/constant/theme';
 import { ThemeContext } from '../../src/context/ThemeContext';
@@ -51,9 +51,6 @@ const ForgotPasswordNewPasswordScreen = () => {
   const PasswordStrengthIndicator = ({ criteria }: { criteria: any }) => {
     const criteriaList = [
         { key: 'length', text: t('auth.forgotPassword.criteria.length') },
-        { key: 'uppercase', text: t('auth.forgotPassword.criteria.uppercase') },
-        { key: 'number', text: t('auth.forgotPassword.criteria.number') },
-        { key: 'special', text: t('auth.forgotPassword.criteria.special') },
     ];
 
     return (
@@ -77,24 +74,24 @@ const ForgotPasswordNewPasswordScreen = () => {
 
   useEffect(() => {
     setPasswordCriteria({
-        length: newPassword.length >= 8,
-        uppercase: /[A-Z]/.test(newPassword),
-        number: /[0-9]/.test(newPassword),
-        special: /[!@#$%^&*(),.?":{}|<>]/.test(newPassword),
+        length: newPassword.length >= 6, // Only check for length
+        // Remove other criteria: uppercase, number, special
     });
   }, [newPassword]);
 
-  const areAllCriteriaMet = Object.values(passwordCriteria).every(Boolean);
+  const areAllCriteriaMet = passwordCriteria.length; // Simplified to only check length
   const passwordsMatch = newPassword && newPassword === confirmPassword;
   const isButtonDisabled = loading || !areAllCriteriaMet || !passwordsMatch;
 
   const handleResetPassword = async () => {
     Keyboard.dismiss();
-    if (isButtonDisabled) return;
+    // Re-check `areAllCriteriaMet` directly here to ensure it's evaluated with the latest `newPassword`
+    if (loading || !passwordCriteria.length || !passwordsMatch) return; // Simplified condition
 
     setLoading(true);
     try {
-      await resetPassword(email, code, newPassword);
+      const trimmedNewPassword = newPassword.trim();
+      await resetPassword(email, code, trimmedNewPassword);
       showToast('success', t('auth.forgotPassword.alerts.passwordResetSuccessTitle'), t('auth.forgotPassword.alerts.passwordResetSuccessMessage'));
       router.replace('/(auth)/login');
     } catch (error: any) {
@@ -106,11 +103,14 @@ const ForgotPasswordNewPasswordScreen = () => {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
       <StatusBar barStyle={theme === 'light' ? 'dark-content' : 'light-content'} backgroundColor={currentTheme.backgroundColor} />
-      <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        
-      <Animatable.View animation="fadeIn" duration={600} style={styles.header}>
+      <SafeAreaView style={styles.container}>
+        <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <Animatable.View animation="fadeIn" duration={600} style={styles.header}>
             <TouchableOpacity style={styles.backButton} onPress={() => router.back()} disabled={loading}>
                 <Ionicons name="arrow-back-outline" size={28} color={BootstrapColors.primary} />
             </TouchableOpacity>
@@ -146,7 +146,7 @@ const ForgotPasswordNewPasswordScreen = () => {
                     </TouchableOpacity>
                 </View>
 
-                <PasswordStrengthIndicator criteria={passwordCriteria} />
+
 
                 <View style={[styles.inputContainer, { marginTop: 20 }]}>
                     <Ionicons name="lock-closed-outline" size={22} color={currentTheme.textColor} style={styles.inputIcon} />
@@ -166,9 +166,14 @@ const ForgotPasswordNewPasswordScreen = () => {
                 </View>
                 
                 {newPassword.length > 0 && confirmPassword.length > 0 && (
-                    <Animatable.Text animation="fadeIn" style={[styles.matchText, passwordsMatch ? styles.matchTextSuccess : styles.matchTextError]}>
-                        {passwordsMatch ? t('auth.forgotPassword.passwordsMatch') : t('auth.forgotPassword.passwordsMismatch')}
-                    </Animatable.Text>
+                    <View style={styles.passwordInfoRow}>
+                        <Animatable.Text animation="fadeIn" style={[styles.matchText, passwordsMatch ? styles.matchTextSuccess : styles.matchTextError]}>
+                            {passwordsMatch ? t('auth.forgotPassword.passwordsMatch') : t('auth.forgotPassword.passwordsMismatch')}
+                        </Animatable.Text>
+                        <Animatable.Text animation="fadeIn" style={[styles.criteriaText, { color: passwordCriteria.length ? BootstrapColors.success : BootstrapColors.danger }]}>
+                            {t('auth.forgotPassword.criteria.length')}
+                        </Animatable.Text>
+                    </View>
                 )}
 
                 <TouchableOpacity
@@ -186,6 +191,7 @@ const ForgotPasswordNewPasswordScreen = () => {
             </Animatable.View>
         </View>
       </ScrollView>
+      </SafeAreaView>
     </KeyboardAvoidingView>
   );
 };
@@ -308,6 +314,13 @@ const getStyles = (currentTheme: any, insets: any) => StyleSheet.create({
     },
     matchTextError: {
         color: BootstrapColors.danger,
+    },
+    passwordInfoRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginTop: 10,
+        paddingHorizontal: 5, // Small padding to match other elements
     },
 });
 

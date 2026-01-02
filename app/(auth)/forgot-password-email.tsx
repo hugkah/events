@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useContext, useState } from 'react';
+import { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -16,7 +16,7 @@ import {
   View
 } from 'react-native';
 import * as Animatable from 'react-native-animatable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BootstrapColors } from '../../src/constant/couleur';
 import { darkTheme, lightTheme } from '../../src/constant/theme';
 import { ThemeContext } from '../../src/context/ThemeContext';
@@ -50,7 +50,8 @@ const ForgotPasswordEmailScreen = () => {
 
     setLoading(true);
     try {
-      await requestPasswordReset(email);
+      const trimmedEmail = email.trim();
+      await requestPasswordReset(trimmedEmail);
 
       showToast('success',
         t('auth.forgotPassword.alerts.emailSentTitle'),
@@ -74,12 +75,13 @@ const ForgotPasswordEmailScreen = () => {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <StatusBar barStyle={theme === 'light' ? 'dark-content' : 'light-content'} backgroundColor={currentTheme.backgroundColor} />
-      <ScrollView
-        contentContainerStyle={styles.scrollContainer}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Animatable.View animation="fadeIn" duration={600} style={styles.header}>
+      <SafeAreaView style={styles.container}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContainer}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Animatable.View animation="fadeIn" duration={600} style={styles.header}>
             <TouchableOpacity style={styles.backButton} onPress={() => router.back()} disabled={loading}>
                 <Ionicons name="arrow-back-outline" size={28} color={BootstrapColors.primary} />
             </TouchableOpacity>
@@ -139,6 +141,7 @@ const ForgotPasswordEmailScreen = () => {
             </TouchableOpacity>
         </Animatable.View>
       </ScrollView>
+      </SafeAreaView>
     </KeyboardAvoidingView>
   );
 };

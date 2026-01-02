@@ -101,7 +101,7 @@ async function sendPushNotification(i18nGlobal, targetUserIds, messageKey, place
             return result;
                 } catch (error) {
         console.error('Failed to send push notifications:', error);
-        return [];
+        throw error; // Re-throw the error
     }
 }
 
