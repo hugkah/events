@@ -12,61 +12,59 @@ const pool = require('../config/db');
  * @returns {Promise<any[]>} - Un tableau des résultats de l'envoi de l'API Expo.
  */
 async function sendPushNotification(i18nGlobal, targetUserIds, messageKey, placeholders = {}, data = {}) {
-    if (!Array.isArray(targetUserIds)) {
-        targetUserIds = [targetUserIds];
-    }
-
-    if (targetUserIds.length === 0) {
-        console.log('No target user IDs provided for push notification.');
-        return [];
-    }
-
-    let targetPushTokensWithLang = [];
     try {
-        const [tokens] = await pool.execute(
-            'SELECT upt.token, u.language_preference FROM user_push_tokens upt JOIN users u ON upt.user_id = u.id WHERE upt.user_id IN (?)',
-            targetUserIds
-        );
-        targetPushTokensWithLang = tokens;
-    } catch (dbError) {
-        console.error('Error fetching push tokens and language preferences from DB:', dbError);
-        return [];
-    }
-
-    if (targetPushTokensWithLang.length === 0) {
-        console.log('No registered tokens found for target user IDs:', targetUserIds);
-        return [];
-    }
-
-    const messages = [];
-    for (const tokenData of targetPushTokensWithLang) {
-        const pushToken = tokenData.token;
-        const userLang = tokenData.language_preference;
-
-        if (!/ExponentPushToken\[.*\]/.test(pushToken)) {
-            console.warn(`Invalid Expo Push Token found: ${pushToken}. Skipping.`);
-            continue;
+        if (!Array.isArray(targetUserIds)) {
+            targetUserIds = [targetUserIds];
         }
-        
-        const title = i18nGlobal.__({ phrase: `${messageKey}Title`, locale: userLang }, placeholders);
-        const body = i18nGlobal.__({ phrase: `${messageKey}Body`, locale: userLang }, placeholders);
 
-        messages.push({
-            to: pushToken,
-            sound: 'default',
-            title: title,
-            body: body,
-            data: data,
-        });
-    }
+        let targetPushTokensWithLang = [];
+        if (targetUserIds.length > 0) {
+            const [tokens] = await pool.execute(
+                'SELECT upt.token, u.language_preference FROM user_push_tokens upt JOIN users u ON upt.user_id = u.id WHERE upt.user_id IN (?)',
+                [targetUserIds]
+            );
+            targetPushTokensWithLang = tokens;
+        } else {
+            // Fetch all users' tokens if targetUserIds is empty
+            const [tokens] = await pool.execute(
+                'SELECT upt.token, u.language_preference FROM user_push_tokens upt JOIN users u ON upt.user_id = u.id'
+            );
+            targetPushTokensWithLang = tokens;
+        }
 
-    if (messages.length === 0) {
-        console.log('No valid messages to send after filtering tokens.');
-        return [];
-    }
+        if (targetPushTokensWithLang.length === 0) {
+            console.log('No registered tokens found for target user IDs:', targetUserIds);
+            return [];
+        }
 
-    try {
-        const response = await fetch('https://exp.host/--/api/v2/push/send', {
+        const messages = [];
+        for (const tokenData of targetPushTokensWithLang) {
+            const pushToken = tokenData.token;
+            const userLang = tokenData.language_preference;
+
+            if (!/ExponentPushToken\[.*\]/.test(pushToken)) {
+                console.warn(`Invalid Expo Push Token found: ${pushToken}. Skipping.`);
+                continue;
+            }
+            
+            const title = i18nGlobal.__({ phrase: `${messageKey}Title`, locale: userLang }, placeholders);
+            const body = i18nGlobal.__({ phrase: `${messageKey}Body`, locale: userLang }, placeholders);
+
+            messages.push({
+                to: pushToken,
+                sound: 'default',
+                title: title,
+                body: body,
+                data: data,
+            });
+        }
+
+        if (messages.length === 0) {
+            console.log('No valid messages to send after filtering tokens.');
+            return [];
+        }
+
+        const response = await fetch(process.env.EXPO_PUSH_API_URL, {
             method: 'POST',
             headers: {
                 'Accept': 'application/json',
@@ -76,16 +74,14 @@ async function sendPushNotification(i18nGlobal, targetUserIds, messageKey, place
             body: JSON.stringify(messages),
         });
 
-            const result = await response.json();
-            console.log('Expo Push Notification API response:', result);
-        
-            // Enregistrer les notifications dans la base de données pour chaque utilisateur cible
-            // Ici, nous enregistrons le titre et le corps localisés qui ont été envoyés
+        const result = await response.json();
+        console.log('Expo Push Notification API response:', result);
+
+        // This part is tricky as we don't have user IDs if we fetched all tokens
+        // For simplicity, we'll skip saving notifications to the DB if targetUserIds was empty
+        if (targetUserIds.length > 0) {
             for (const userId of targetUserIds) {
                 try {
-                    // Pour enregistrer, nous aurons besoin du titre et du corps spécifiques à l'utilisateur
-                    // Pour simplifier, nous allons prendre le titre et le corps du premier message envoyé.
-                    // Une implémentation plus robuste stockerait le messageKey et la langue, ou tous les titres/corps envoyés.
                     const titleToSave = messages.length > 0 ? messages[0].title : i18nGlobal.__({ phrase: `${messageKey}Title`, locale: 'en' }, placeholders);
                     const bodyToSave = messages.length > 0 ? messages[0].body : i18nGlobal.__({ phrase: `${messageKey}Body`, locale: 'en' }, placeholders);
 
@@ -97,11 +93,12 @@ async function sendPushNotification(i18nGlobal, targetUserIds, messageKey, place
                     console.error(`Error saving notification for user ${userId} to DB:`, dbError);
                 }
             }
-        
-            return result;
-                } catch (error) {
+        }
+    
+        return result;
+    } catch (error) {
         console.error('Failed to send push notifications:', error);
-        throw error; // Re-throw the error
+        // Do not re-throw here to prevent crashing the server
     }
 }
 

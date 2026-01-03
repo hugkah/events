@@ -1,3 +1,4 @@
+require('dotenv').config();
 const pool = require('../config/db');
 const { sendPushNotification } = require('../utils/notificationUtils');
 const i18n = require('../config/i18n'); // Import i18n instance

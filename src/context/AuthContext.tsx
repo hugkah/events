@@ -49,7 +49,7 @@ export async function registerForPushNotificationsAsync() {
             console.error('projectId is not defined in app.json. Push notifications might not work.');
             return;
         }
-        console.log('Using projectId for push notifications:', projectId);
+
         token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
     } catch (e) {
         console.error('Error getting push token. Make sure projectId is set in app.json and you are running on a real device.', e);

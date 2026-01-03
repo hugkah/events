@@ -17,6 +17,8 @@ if (!fs.existsSync(eventImagesDir)) {
 // Multer storage configuration
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
+    console.log(`Multer Destination: req.originalUrl = ${req.originalUrl}`);
+    console.log(`Multer Destination: req.baseUrl = ${req.baseUrl}`);
     let uploadPath = profileImagesDir; // Default path
     if (req.originalUrl.includes('/api/events')) {
       uploadPath = eventImagesDir;

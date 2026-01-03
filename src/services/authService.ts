@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { jwtDecode } from 'jwt-decode'; // ✅ Import correct pour jwt-decode v4+
+import Constants from 'expo-constants';
 
 
 // !! IMPORTANT !!
 // Remplacez cette URL par l'adresse IP de votre ordinateur sur le réseau local.
-const API_URL = `${process.env.EXPO_PUBLIC_API_URL}/api/auth`;
+const API_URL = `${Constants.expoConfig.extra.EXPO_PUBLIC_API_URL}/api/auth`;
 
 // Création d'une instance axios pour les requêtes authentifiées du service auth
 const authApi = axios.create({

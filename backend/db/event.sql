@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS `events` (
   `organizer_id` INT NOT NULL,
   `reminder_sent_30min` BOOLEAN NOT NULL DEFAULT FALSE, -- Nouvelle colonne pour les rappels de notification
   `live_notification_sent` BOOLEAN NOT NULL DEFAULT FALSE, -- Nouvelle colonne pour la notification "en direct"
+  `status` VARCHAR(50) NOT NULL DEFAULT 'upcoming', -- Ajout du statut de l'événement
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   INDEX `fk_events_users_organizer_idx` (`organizer_id` ASC),

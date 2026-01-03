@@ -23,6 +23,7 @@ const i18nMiddleware = (req, res, next) => {
     }
 
     i18n.setLocale(req, lang); // Set the locale for the current request
+    req.i18n = i18n; // Attach i18n to req
     next();
 };
 

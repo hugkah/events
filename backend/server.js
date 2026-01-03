@@ -1,8 +1,8 @@
-require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const bodyParser = require('body-parser');
+// const bodyParser = require('body-parser'); // Removed
 const path = require('path');
+const multer = require('multer'); 
 
 // Initialise la connexion à la base de données
 require('./config/db');
@@ -31,28 +31,42 @@ app.use(i18nMiddleware); // Use the new middleware
 
 // Middleware
 app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 
 // Servir les fichiers statiques (pour les images uploadées par multer par exemple)
 app.use('/uploads', express.static(path.join(__dirname, 'public/uploads')));
 
-// Définition des routes de l'API
-app.use('/api/events', eventRoutes); 
-app.use('/api/auth', authRoutes);
-app.use('/api/dashboard', (req, res, next) => {
-  console.log('Request to /api/dashboard received:', req.method, req.url); // Nouveau log
-  dashboardRoutes(req, res, next);
-});
-app.use('/api/favorites', favoriteRoutes);
-app.use('/api/scanner', scannerRoutes);
-app.use('/api/tickets', ticketRoutes);
-app.use('/api/users', userRoutes);
-app.use('/api/notifications', notificationRoutes); // La nouvelle route
+// Apply express.json and express.urlencoded only to routes that don't handle file uploads
+// Multer will handle body parsing for routes that use it.
+app.use('/api/auth', express.json(), express.urlencoded({ extended: true }), authRoutes);
+app.use('/api/dashboard', express.json(), express.urlencoded({ extended: true }), dashboardRoutes);
+app.use('/api/favorites', express.json(), express.urlencoded({ extended: true }), favoriteRoutes);
+app.use('/api/scanner', express.json(), express.urlencoded({ extended: true }), scannerRoutes);
+app.use('/api/tickets', express.json(), express.urlencoded({ extended: true }), ticketRoutes);
+app.use('/api/users', express.json(), express.urlencoded({ extended: true }), userRoutes);
+app.use('/api/notifications', express.json(), express.urlencoded({ extended: true }), notificationRoutes);
+
+// For event routes, Multer is applied directly in eventRoutes.js
+app.use('/api/events', eventRoutes);
 
 // Route de base pour tester si le serveur est en ligne
 app.get('/', (req, res) => {
   res.send('API Event App is running...');
+});
+
+// Middleware de gestion des erreurs global (à placer en dernier)
+app.use((err, req, res, next) => {
+  console.error("Global Error Handler caught an error:");
+  console.error(err);
+
+  // Gérer les erreurs spécifiques à Multer
+  if (err instanceof multer.MulterError) {
+    console.error("Multer Error:", err.code);
+    return res.status(400).json({ message: `File upload error: ${err.message}`, code: err.code });
+  } else if (err) {
+    // Autres erreurs non gérées
+    return res.status(500).json({ message: 'Internal Server Error', error: err.message });
+  }
+  next();
 });
 
 const PORT = process.env.PORT || 5000;

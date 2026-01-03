@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
+import Constants from 'expo-constants';
 
 // --- Configuration de base ---
 
 // !! IMPORTANT !!
 // Utilisez la même URL publique (ngrok ou IP locale) que dans les autres services
-const API_URL = `${process.env.EXPO_PUBLIC_API_URL}/api/tickets`; // Remplacez par votre URL
+const API_URL = `${Constants.expoConfig.extra.EXPO_PUBLIC_API_URL}/api/tickets`; // Remplacez par votre URL
 
 // Création d'une instance axios pour les requêtes authentifiées
 const api = axios.create({

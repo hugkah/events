@@ -35,9 +35,7 @@ interface MySheetProps extends SheetProps<'mysheet'> {}
 
 function MySheet(props: MySheetProps) {
   const { t } = useTranslation();
-  console.log('MySheet - t("mySheet.filter"):', t('mySheet.filter'));
-  console.log('MySheet - t("eventForm.categories.electronic.name"):', t('eventForm.categories.electronic.name'));
-  const { payload } = props; // Destructuration de payload
+    const { payload } = props; // Destructuration de payload
   // State for all filters, initialized by payload
   const [filters, setFilters] = useState<Partial<Filters>>(payload?.initialFilters || {});
 

@@ -1,9 +1,10 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 
 // --- Configuration de base ---
 
-const API_URL = `${process.env.EXPO_PUBLIC_API_URL}/api/favorites`; // Remplacez par votre URL
+const API_URL = `${Constants.expoConfig.extra.EXPO_PUBLIC_API_URL}/api/favorites`; // Remplacez par votre URL
 
 const api = axios.create({
   baseURL: API_URL,

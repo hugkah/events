@@ -13,6 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import { ThemeContext } from '../context/ThemeContext';
 import { showToast } from '../utils/toast';
 import { parseFullName } from '../view/ProfileScreen';
+import Constants from 'expo-constants';
 
 interface UserProfile {
   id: string;
@@ -55,7 +56,7 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
 
   // Ensure userPhotoUrl is a valid string, handling potential nulls or undefineds robustly
   const userPhotoUrl = user?.photoURL
-    ? `${process.env.EXPO_PUBLIC_API_URL}${user.photoURL}`
+    ? `${Constants.expoConfig.extra.EXPO_PUBLIC_API_URL}${user.photoURL}`
     : `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=0D8ABC&color=fff`;
 
   return (

@@ -82,7 +82,7 @@ router.post('/send', protect, async (req, res) => { // Appliquer le middleware p
   }
 
   try {
-    const response = await fetch('https://exp.host/--/api/v2/push/send', {
+    const response = await fetch(process.env.EXPO_PUSH_API_URL, {
       method: 'POST',
       headers: {
         'Accept': 'application/json',

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { Platform } from 'react-native';
 import { showToast } from '../utils/toast'; // Import showToast
+import Constants from 'expo-constants';
 
 // --- Configuration de base ---
 
@@ -9,14 +10,14 @@ import { showToast } from '../utils/toast'; // Import showToast
 // Utilisez la même URL publique (ngrok ou IP locale) que dans authService.ts
 // Provide a sensible fallback and warn if env var is missing — otherwise axios requests
 // can silently point to an invalid base URL and produce 404 errors.
-const PUBLIC_API = process.env.EXPO_PUBLIC_API_URL;
+const PUBLIC_API = Constants.expoConfig.extra.EXPO_PUBLIC_API_URL;
 export const API_BASE_URL = PUBLIC_API || (Platform.OS === 'android' ? 'http://10.0.2.2:5000' : 'http://localhost:5000');
 const API_URL = `${API_BASE_URL}/api/events`;
 
 // Création d'une instance axios pour les requêtes authentifiées
 const api = axios.create({
   baseURL: API_URL,
-  timeout: 10000,
+  timeout: 30000, // Increased timeout to 30 seconds
 });
 
 // Intercepteur pour ajouter le token JWT à chaque requête
@@ -25,6 +26,12 @@ api.interceptors.request.use(async (config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
+  // Explicitly remove Content-Type for FormData requests to allow Axios to set it correctly
+  if (config.data instanceof FormData) {
+    config.headers['Content-Type'] = false; // Try setting to false to explicitly prevent Content-Type header
+  }
+  
   return config;
 }, error => {
   return Promise.reject(error);
@@ -208,80 +215,48 @@ const eventService = {
   },
   createEvent: async (eventData: any, imageUri: string | null) => {
     try {
+      const formData = new FormData();
+      Object.keys(eventData).forEach(key => {
+        if (key === 'ticketCategories' || key === 'payment_methods' || key === 'payment_details') {
+          formData.append(key, JSON.stringify(eventData[key]));
+        } else {
+          formData.append(key, eventData[key]);
+        }
+      });
+      
       if (imageUri) {
-        const formData = new FormData();
-        Object.keys(eventData).forEach(key => {
-          if (key === 'ticketCategories' || key === 'payment_methods' || key === 'payment_details') {
-            formData.append(key, JSON.stringify(eventData[key]));
-          } else {
-            formData.append(key, eventData[key]);
-          }
-        });
         const filename = imageUri.split('/').pop()!;
         const match = /\.(\w+)$/.exec(filename);
         const type = match ? `image/${match[1]}` : `image`;
         formData.append('image', { uri: imageUri, name: filename, type } as any);
-        
-        console.log('CREATE EVENT - Request URL:', `${API_URL}`);
-        console.log('CREATE EVENT - Headers:', { 'Content-Type': 'multipart/form-data' });
-        console.log('CREATE EVENT - FormData:', formData); // FormData cannot be stringified directly for full content
-        const response = await api.post('', formData, {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
-        });
-        return response.data;
-      } else {
-        console.log('CREATE EVENT - Request URL:', `${API_URL}`);
-        console.log('CREATE EVENT - Headers:', { 'Content-Type': 'application/json' });
-        console.log('CREATE EVENT - EventData (JSON):', JSON.stringify(eventData, null, 2));
-        const response = await api.post('', eventData, {
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-        return response.data;
       }
+      
+      const response = await api.post('', formData); // Let Axios handle headers automatically
+      return response.data;
     } catch (error) {
       throw handleApiError(error);
     }
   },
   updateEvent: async (eventId: number | string, eventData: any, imageUri: string | null) => {
     try {
+      const formData = new FormData();
+      Object.keys(eventData).forEach(key => {
+        if (key === 'ticketCategories' || key === 'payment_methods' || key === 'payment_details') {
+          formData.append(key, JSON.stringify(eventData[key]));
+        } else {
+          formData.append(key, eventData[key]);
+        }
+      });
+      
       if (imageUri) {
-        const formData = new FormData();
-        Object.keys(eventData).forEach(key => {
-          if (key === 'ticketCategories' || key === 'payment_methods' || key === 'payment_details') {
-            formData.append(key, JSON.stringify(eventData[key]));
-          } else {
-            formData.append(key, eventData[key]);
-          }
-        });
         const filename = imageUri.split('/').pop()!;
         const match = /\.(\w+)$/.exec(filename);
         const type = match ? `image/${match[1]}` : `image`;
         formData.append('image', { uri: imageUri, name: filename, type } as any);
-        
-        console.log('UPDATE EVENT - Request URL:', `${API_URL}/${eventId}`);
-        console.log('UPDATE EVENT - Headers:', { 'Content-Type': 'multipart/form-data' });
-        console.log('UPDATE EVENT - FormData:', formData); // FormData cannot be stringified directly for full content
-        const response = await api.put(`/${eventId}`, formData, {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
-        });
-        return response.data;
-      } else {
-        console.log('UPDATE EVENT - Request URL:', `${API_URL}/${eventId}`);
-        console.log('UPDATE EVENT - Headers:', { 'Content-Type': 'application/json' });
-        console.log('UPDATE EVENT - EventData (JSON):', JSON.stringify(eventData, null, 2));
-        const response = await api.put(`/${eventId}`, eventData, {
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-        return response.data;
       }
+      
+      const response = await api.put(`/${eventId}`, formData); // Let Axios handle headers automatically
+      return response.data;
     } catch (error) {
       throw handleApiError(error);
     }

@@ -25,13 +25,14 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { BootstrapColors, categories } from '../constant/couleur';
 import { darkTheme, lightTheme } from '../constant/theme';
 import { ThemeContext } from '../context/ThemeContext';
-import authService from '../services/authService';
+import * as authService from '../services/authService';
 import eventService from '../services/eventService';
 import userService from '../services/userService';
 import { showToast } from '../utils/toast';
 import { TicketModelType, getTicketModel } from './ticketModels';
 import TicketModelSelector from './TicketModelSelector';
 import TicketPreviewModal from './TicketPreviewModal';
+import Constants from 'expo-constants';
 
 const userPlaceholderImage = require('../../assets/images/icon.png');
 
@@ -970,7 +971,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
             });
             
             if (event.image_url) {
-              const apiUrl = process.env.EXPO_PUBLIC_API_URL || '';
+              const apiUrl = Constants.expoConfig.extra.EXPO_PUBLIC_API_URL || '';
               setImage(apiUrl.replace(/\/$/, '') + event.image_url);
             }
             
@@ -1370,6 +1371,9 @@ const EventFormScreen = ({ navigation, route }: any) => {
         payment_methods: selectedPaymentMethods,
         payment_details: paymentDetails,
       };
+
+      console.log('Frontend EventData being sent:', JSON.stringify(eventData, null, 2));
+      console.log('Frontend Image URI being sent:', image);
 
       if (isEditing) {
         await eventService.updateEvent(eventId, eventData, image);

@@ -25,14 +25,20 @@ router.route('/my')
 
 router.route('/')
   .get(optionalAuth, getEvents)
-  .post(protect, upload.single('image'), createEvent);
+  .post(protect, upload.single('image'), (req, res, next) => {
+    console.log('req.body after Multer (POST /api/events):', req.body);
+    next();
+  }, createEvent);
 
 router.route('/:id/statistics') // New route for event statistics
   .get(protect, getEventStatistics);
 
 router.route('/:id')
   .get(getEventById)
-  .put(protect, upload.single('image'), updateEvent)
+  .put(protect, upload.single('image'), (req, res, next) => {
+    console.log('req.body after Multer (PUT /api/events/:id):', req.body);
+    next();
+  }, updateEvent)
   .delete(protect, deleteEvent);
 
 router.route('/:id/authorize')

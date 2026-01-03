@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth } from './mockFirebase'; // Assuming mockFirebase is where auth is exported
+import Constants from 'expo-constants';
 
-const API_BASE_URL = `${process.env.EXPO_PUBLIC_API_URL}/api` || 'http://localhost:5000/api';
+const API_BASE_URL = `${Constants.expoConfig.extra.EXPO_PUBLIC_API_URL}/api` || 'http://localhost:5000/api';
 
 export const authenticatedRequest = async (method: string, path: string, data?: any) => {
     const token = await AsyncStorage.getItem('userToken'); // Assuming token is stored here

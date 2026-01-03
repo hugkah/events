@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import * as authService from '../services/authService';
 import userService from '../services/userService';
+import Constants from 'expo-constants';
 
 interface UserProfile {
   id: string;
@@ -44,7 +45,7 @@ export const useUserProfile = () => {
       if (profile.photo_url || profile.photoURL) {
         const relativePath = profile.photo_url || profile.photoURL;
         console.log('useUserProfile: Raw photo_url from backend:', relativePath);
-        console.log('useUserProfile: process.env.EXPO_PUBLIC_API_URL:', process.env.EXPO_PUBLIC_API_URL);
+        console.log('useUserProfile: Constants.expoConfig.extra.EXPO_PUBLIC_API_URL:', Constants.expoConfig.extra.EXPO_PUBLIC_API_URL);
 
         // Check if it's already an absolute URL (e.g., from ui-avatars.com)
         if (relativePath.startsWith('http')) {
@@ -52,7 +53,7 @@ export const useUserProfile = () => {
           console.log('useUserProfile: Photo URL is already absolute:', absolutePhotoUrl);
         } else {
           // Prepend EXPO_PUBLIC_API_URL for relative paths
-          const apiUrl = process.env.EXPO_PUBLIC_API_URL || '';
+          const apiUrl = Constants.expoConfig.extra.EXPO_PUBLIC_API_URL || '';
           console.log('useUserProfile: API URL after replace:', apiUrl.replace(/\/$/, ''));
           absolutePhotoUrl = `${apiUrl.replace(/\/$/, '')}${relativePath}`;
           console.log('useUserProfile: Constructed absolute photo URL:', absolutePhotoUrl);

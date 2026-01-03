@@ -8,7 +8,9 @@
     "retry": "Réessayer",
     "defaultCurrencySymbol": "$",
     "invite": "INVITER",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "loading": "Chargement...",
+    "preparing_everything": "Nous préparons tout pour vous"
   },
   "settings": {
     "headerTitle": "Paramètres",

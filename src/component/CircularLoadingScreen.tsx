@@ -7,8 +7,10 @@ import {
   Animated,
   Easing,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 const CircularLoadingScreen = () => {
+  const { t } = useTranslation();
   const rotateAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
 
@@ -71,9 +73,9 @@ const CircularLoadingScreen = () => {
 
         {/* Texte */}
         <View style={styles.textContainer}>
-          <Text style={styles.primaryText}>Chargement</Text>
+          <Text style={styles.primaryText}>{t('common.loading')}</Text>
           <Text style={styles.secondaryText}>
-            Nous préparons tout pour vous
+            {t('common.preparing_everything')}
           </Text>
         </View>
 

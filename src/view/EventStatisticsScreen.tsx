@@ -16,6 +16,7 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import CircularLoadingScreen from '../component/CircularLoadingScreen';
 import { BootstrapColors } from '../constant/couleur';
 import { ThemeContext } from '../context/ThemeContext';
+import Constants from 'expo-constants';
 
 interface EventStatistics {
   totalTickets: number;
@@ -93,7 +94,7 @@ const fetchStatistics = useCallback(async () => {
         throw new Error(t('userNotAuthenticated'));
       }
 
-      const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL;
+      const API_BASE_URL = Constants.expoConfig.extra.EXPO_PUBLIC_API_URL;
       console.log('API_BASE_URL:', API_BASE_URL); // Log 4
       if (!API_BASE_URL) {
         throw new Error(t('apiBaseUrlNotDefined'));

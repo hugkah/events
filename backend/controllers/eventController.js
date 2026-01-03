@@ -210,55 +210,58 @@ const getEventById = async (req, res) => {
 // @route   POST /api/events
 // @access  Private
 const createEvent = async (req, res) => {
-  const { 
-    title, 
-    description, 
-    start_date,
-    end_date,
-    location, 
-    category, 
-    currency,
-    ticketCategories, 
-    payment_methods, 
-        payment_details
-      } = req.body;
-    
-        const formatted_start_date = new Date(start_date);
-        const formatted_end_date = end_date ? new Date(end_date) : null;    
-      if (!title || !start_date || !location || !category) {
-        return res.status(400).json({ message: req.__('fillRequiredFields') });
+    console.time('createEvent'); // Start timer
+    const {
+      title,
+      description,
+      start_date,
+      end_date,
+      location,
+      category,
+      currency,
+      ticketCategories,
+      payment_methods,
+      payment_details,
+      status
+        } = req.body;
+      
+          const formatted_start_date = new Date(start_date);
+          const formatted_end_date = end_date ? new Date(end_date) : null;    
+        if (!title || !start_date || !location || !category) {
+          return res.status(400).json({ message: req.__('fillRequiredFields') });
+        }
+        const connection = await pool.getConnection();
+  
+    try {
+      // Parse JSON strings if they are sent as part of multipart/form-data
+      const parsedTicketCategories = typeof ticketCategories === 'string' ? JSON.parse(ticketCategories) : ticketCategories;
+      const parsedPaymentMethods = typeof payment_methods === 'string' ? JSON.parse(payment_methods) : payment_methods;
+      const parsedPaymentDetails = typeof payment_details === 'string' ? JSON.parse(payment_details) : payment_details;
+  
+      await connection.beginTransaction();
+  
+      let imageUrl = null;
+      if (req.file) {
+        imageUrl = `/uploads/images/${req.file.filename}`;
       }
-      const connection = await pool.getConnection();
-
-  try {
-    // Parse JSON strings if they are sent as part of multipart/form-data
-    const parsedTicketCategories = typeof ticketCategories === 'string' ? JSON.parse(ticketCategories) : ticketCategories;
-    const parsedPaymentMethods = typeof payment_methods === 'string' ? JSON.parse(payment_methods) : payment_methods;
-    const parsedPaymentDetails = typeof payment_details === 'string' ? JSON.parse(payment_details) : payment_details;
-
-    await connection.beginTransaction();
-
-    let imageUrl = null;
-    if (req.file) {
-      imageUrl = `/uploads/images/${req.file.filename}`;
-    }
-
-    const [result] = await connection.execute(
-      'INSERT INTO events (title, description, start_date, end_date, location, category, currency, organizer_id, image_url, payment_methods, payment_details) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [
-                  title,
-                  description,
-                  formatted_start_date,
-                  formatted_end_date,
-                  location,
-                  category,
-                  currency || 'XOF',
-                  req.user.id,
-                  imageUrl,
-                  parsedPaymentMethods ? JSON.stringify(parsedPaymentMethods) : null,
-                  parsedPaymentDetails ? JSON.stringify(parsedPaymentDetails) : null      ]
-    );
-    const eventId = result.insertId;
+  
+      const [result] = await connection.execute(
+        'INSERT INTO events (title, description, start_date, end_date, location, category, currency, organizer_id, image_url, payment_methods, payment_details, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+                    title,
+                    description,
+                    formatted_start_date,
+                    formatted_end_date,
+                    location,
+                    category,
+                    currency || 'XOF',
+                    req.user.id,
+                    imageUrl,
+                    parsedPaymentMethods ? JSON.stringify(parsedPaymentMethods) : null,
+                    parsedPaymentDetails ? JSON.stringify(parsedPaymentDetails) : null,
+                    status || 'upcoming'
+        ]
+      );    const eventId = result.insertId;
 
     if (parsedTicketCategories && Array.isArray(parsedTicketCategories) && parsedTicketCategories.length > 0) {
         const categoryValues = parsedTicketCategories.map(cat => [eventId, cat.name, cat.price, cat.quantity, cat.modelId]);
@@ -282,7 +285,7 @@ const createEvent = async (req, res) => {
 
     // Envoyer une notification à tous les utilisateurs pour le nouvel événement
     await sendPushNotification(
-        req, // Pass the req object which contains the i18n instance
+        req.i18n, // Pass the i18n instance directly
         [], // Vide car on veut tous les utilisateurs (la fonction le gère si targetUserIds est vide)
         'newEventCreated', // messageKey
         { eventName: title, organizerName: req.user.display_name },
@@ -291,10 +294,10 @@ const createEvent = async (req, res) => {
 
   } catch (error) {
     await connection.rollback();
-
-    res.status(500).json({ message: 'Erreur serveur', error: error.message });
+    res.status(500).json({ message: req.__('serverError'), error: error.message });
   } finally {
     connection.release();
+    console.timeEnd('createEvent'); // End timer
   }
 };
 
@@ -303,6 +306,7 @@ const createEvent = async (req, res) => {
 // @route   PUT /api/events/:id
 // @access  Private
 const updateEvent = async (req, res) => {
+  console.time('updateEvent'); // Start timer
   const { 
     title, 
     description, 
@@ -313,7 +317,8 @@ const updateEvent = async (req, res) => {
     currency,
     ticketCategories, // Directement depuis le corps de la requête
     payment_methods, 
-    payment_details 
+    payment_details,
+    status 
   } = req.body;
 
   const connection = await pool.getConnection();
@@ -388,7 +393,7 @@ const updateEvent = async (req, res) => {
     }
 
     await connection.execute(
-      'UPDATE events SET title = ?, description = ?, start_date = ?, end_date = ?, location = ?, category = ?, currency = ?, image_url = ?, payment_methods = ?, payment_details = ? WHERE id = ?',
+      'UPDATE events SET title = ?, description = ?, start_date = ?, end_date = ?, location = ?, category = ?, currency = ?, image_url = ?, payment_methods = ?, payment_details = ?, status = ? WHERE id = ?',
       [
         title || event[0].title,
         description || event[0].description,
@@ -400,6 +405,7 @@ const updateEvent = async (req, res) => {
         imageUrl,
         parsedPaymentMethods ? JSON.stringify(parsedPaymentMethods) : null,
         parsedPaymentDetails ? JSON.stringify(parsedPaymentDetails) : null,
+        status || event[0].status,
         eventId
       ]
     );
@@ -528,6 +534,7 @@ const updateEvent = async (req, res) => {
     res.status(statusCode).json({ message: errorMessage, error: error.message });
   } finally {
     connection.release();
+    console.timeEnd('updateEvent'); // End timer
   }
 };
 
