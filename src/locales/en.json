@@ -427,6 +427,7 @@
         "googleLoginFail": "Failed to log in with Google",
         "emailRequiredTitle": "Email required",
         "emailRequiredMessage": "Please enter your email address to reset your password.",
+        "noAccountWithThisEmail": "No account is associated with this email address.",
         "emailSentTitle": "Email Sent",
         "emailSentMessage": "A reset link has been sent to {{email}}. Please check your inbox.",
         "resetEmailError": "An error occurred while sending the reset email.",

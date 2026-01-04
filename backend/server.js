@@ -45,8 +45,9 @@ app.use('/api/tickets', express.json(), express.urlencoded({ extended: true }), 
 app.use('/api/users', express.json(), express.urlencoded({ extended: true }), userRoutes);
 app.use('/api/notifications', express.json(), express.urlencoded({ extended: true }), notificationRoutes);
 
-// For event routes, Multer is applied directly in eventRoutes.js
-app.use('/api/events', eventRoutes);
+// Apply body parsing for /api/events routes that expect JSON (authorize, deauthorize)
+// Multer will still handle body parsing for routes that use it (create, update).
+app.use('/api/events', express.json(), express.urlencoded({ extended: true }), eventRoutes);
 
 // Route de base pour tester si le serveur est en ligne
 app.get('/', (req, res) => {

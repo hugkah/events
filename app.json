@@ -66,7 +66,7 @@
       "reactCompiler": false
     },
     "extra": {
-        "EXPO_PUBLIC_API_URL": "https://embassy-logos-pond-jump.trycloudflare.com", //"http://172.16.0.19:5000",     "https://embassy-logos-pond-jump.trycloudflare.com",
+        "EXPO_PUBLIC_API_URL": "https://unbilled-sublanate-jessika.ngrok-free.dev", //"http://172.16.0.19:5000",     "https://embassy-logos-pond-jump.trycloudflare.com",
         "EXPO_PUBLIC_PUSH_API_URL": "https://exp.host/--/api/v2/push/send",
       "eas": {
         "projectId": "d6303479-c624-4204-ac80-96577cc1ea17"

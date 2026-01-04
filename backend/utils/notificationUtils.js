@@ -21,7 +21,7 @@ async function sendPushNotification(i18nGlobal, targetUserIds, messageKey, place
         if (targetUserIds.length > 0) {
             const [tokens] = await pool.execute(
                 'SELECT upt.token, u.language_preference FROM user_push_tokens upt JOIN users u ON upt.user_id = u.id WHERE upt.user_id IN (?)',
-                [targetUserIds]
+                targetUserIds // Pass targetUserIds directly
             );
             targetPushTokensWithLang = tokens;
         } else {

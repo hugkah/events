@@ -1,6 +1,5 @@
 import { useFocusEffect } from '@react-navigation/native';
-import React, { useCallback, useContext, useState } from 'react';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useCallback, useContext, useState } from 'react';
 import {
   Alert,
   RefreshControl,
@@ -10,6 +9,7 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { BootstrapColors } from '../constant/couleur';
 import Head from './../component/HeadTab';
 
@@ -169,7 +169,7 @@ const AllEventsScreen = ({ navigation }: { navigation: any }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingBottom: 70, 
+    paddingBottom: 10, 
   },
   contentContainer: {
     flex: 1,
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 20,
+    paddingBottom: 5,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    paddingBottom: 80,
+    paddingBottom: 20,
   },
   eventCardWrapper: {
     width: '100%',

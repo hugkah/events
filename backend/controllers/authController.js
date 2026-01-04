@@ -157,7 +157,8 @@ const requestPasswordReset = async (req, res) => {
     const [users] = await pool.execute('SELECT id FROM users WHERE email = ?', [email]);
 
     if (users.length === 0) {
-      return res.status(200).json({ message: req.__('passwordResetEmailSent') });
+      // User not found, return an explicit error message
+      return res.status(404).json({ message: req.__('noAccountWithThisEmail') });
     }
 
     const user_id = users[0].id;

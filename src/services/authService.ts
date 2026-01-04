@@ -31,15 +31,19 @@ authApi.interceptors.request.use(
 /**
  * Gère les erreurs Axios de manière détaillée.
  */
-const handleApiError = (error: unknown): string => {
+const handleApiError = (error: unknown): Error => {
   if (axios.isAxiosError(error)) {
     if (error.response) {
-      return error.response.data.message || `Erreur du serveur (statut ${error.response.status})`;
+      const message = error.response.data.message || `Erreur du serveur (statut ${error.response.status})`;
+      const customError = new Error(message) as Error & { status?: number; data?: any };
+      customError.status = error.response.status;
+      customError.data = error.response.data; // Passer les données complètes
+      return customError;
     } else if (error.request) {
-      return 'Erreur de réseau. Impossible de contacter le serveur.';
+      return new Error('Erreur de réseau. Impossible de contacter le serveur.');
     }
   }
-  return 'Une erreur inattendue est survenue.';
+  return new Error('Une erreur inattendue est survenue.');
 };
 
 /**
@@ -53,7 +57,7 @@ export const register = async (userData: any) => {
     }
     return response.data;
   } catch (error) {
-    throw new Error(handleApiError(error));
+    throw handleApiError(error);
   }
 };
 
@@ -77,7 +81,7 @@ export const login = async (userData: any) => {
     } else {
       console.error("Erreur de connexion:", (error as Error).message);
     }
-    throw new Error(handleApiError(error));
+    throw handleApiError(error);
   }
 };
 
@@ -105,7 +109,7 @@ export const getMe = async () => {
     return response.data;
   } catch (error) {
 
-    throw new Error(handleApiError(error));
+    throw handleApiError(error);
   }
 };
 
@@ -172,7 +176,7 @@ export const changePassword = async (userId: string, currentPassword: string, ne
     });
     return response.data;
   } catch (error) {
-    throw new Error(handleApiError(error));
+    throw handleApiError(error);
   }
 };
 
@@ -184,7 +188,7 @@ export const requestPasswordReset = async (email: string) => {
     const response = await axios.post(`${API_URL}/request-password-reset`, { email });
     return response.data;
   } catch (error) {
-    throw new Error(handleApiError(error));
+    throw handleApiError(error);
   }
 };
 
@@ -196,7 +200,7 @@ export const verifyPasswordResetCode = async (email: string, code: string) => {
     const response = await axios.post(`${API_URL}/verify-password-reset-code`, { email, code });
     return response.data;
   } catch (error) {
-    throw new Error(handleApiError(error));
+    throw handleApiError(error);
   }
 };
 
@@ -208,6 +212,6 @@ export const resetPassword = async (email: string, code: string, newPassword: st
     const response = await axios.post(`${API_URL}/reset-password`, { email, code, newPassword });
     return response.data;
   } catch (error) {
-    throw new Error(handleApiError(error));
+    throw handleApiError(error);
   }
 };

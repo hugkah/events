@@ -63,7 +63,30 @@ const ForgotPasswordEmailScreen = () => {
       });
     } catch (error: any) {
       console.error('Erreur envoi email réinitialisation:', error);
-      showToast('error', t('auth.forgotPassword.alerts.error'), error.message);
+      let errorMessage = t('auth.forgotPassword.alerts.error'); // Default error message
+      let specificMessage = '';
+
+      if (error && error.status === 404) {
+        specificMessage = t('noAccountWithThisEmail');
+      } else if (error && error.data && typeof error.data.message === 'string') {
+        // Backend specific error message
+        specificMessage = error.data.message;
+      } else if (error instanceof Error) {
+        // Generic JavaScript Error object
+        specificMessage = error.message;
+      } else if (typeof error === 'string') {
+        // If the error is just a string
+        specificMessage = error;
+      } else {
+        // Fallback for any other type of error object
+        try {
+            specificMessage = JSON.stringify(error);
+        } catch (e) {
+            specificMessage = "An unknown error occurred.";
+        }
+      }
+
+      showToast('error', t('auth.forgotPassword.alerts.error'), specificMessage || errorMessage);
     } finally {
       setLoading(false);
     }
